@@ -13,7 +13,7 @@ export default async function handler(req,res){
  if(req.method==='POST'){
  const {revision,items,groups}=req.body;
  if(revision!==latest)return res.status(409).json({error:'มีคนแก้ไขก่อนหน้า กรุณาโหลดหน้าใหม่'});
- if(!Array.isArray(items)||!Array.isArray(groups)||!items.every(i=>groups.includes(i.category)&&typeof i.name==='string'&&typeof i.image==='string'&&(/^(\/img\/[1-4]\.webp$|data:image\/(webp|jpeg|png);base64,)/).test(i.image)))return res.status(400).json({error:'ข้อมูลไม่ครบ'});
+ if(!Array.isArray(items)||!Array.isArray(groups)||!items.every(i=>groups.includes(i.category)&&typeof i.name==='string'&&(i.image==null||i.image===''||(typeof i.image==='string'&&(/^(\/img\/[1-4]\.webp$|data:image\/(webp|jpeg|png);base64,)/).test(i.image)))))return res.status(400).json({error:'ข้อมูลไม่ครบ'});
  await put(path(latest+1),JSON.stringify({items,groups}),{access:'private',addRandomSuffix:false,allowOverwrite:false});
  return res.json({revision:latest+1});
  }

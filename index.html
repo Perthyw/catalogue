@@ -32,7 +32,7 @@ function menuPage(group,rows,number){
  for(const event of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click'])select.addEventListener(event,e=>e.stopPropagation());
  select.onchange=()=>{category=select.value;build(false);pageFlip.turnToPage(1);controls()};
  element(content,'h2',group);
- rows.forEach(item=>{const row=element(content,'div','','row'),photo=element(row,'img');photo.src=item.image;photo.alt=item.name;const detail=element(row,'div');element(detail,'strong',item.name);element(detail,'div','น้ำหนัก '+(item.weight?item.weight+' กรัม':'รอยืนยัน'),'meta');element(row,'div',item.price?item.price+' บาท':'รอยืนยันราคา','menu-price');if(item.sample)element(detail,'div','ภาพจำลอง','note')});
+ rows.forEach(item=>{const row=element(content,'div','','row'),photo=element(row,'img');photo.src=item.image||'/placeholder.webp';photo.alt=item.image?item.name:'ภาพอาหารรอเพิ่ม';photo.onerror=()=>{photo.onerror=null;photo.src='/placeholder.webp'};const detail=element(row,'div');element(detail,'strong',item.name);element(detail,'div','น้ำหนัก '+(item.weight?item.weight+' กรัม':'รอยืนยัน'),'meta');element(row,'div',item.price?item.price+' บาท':'รอยืนยันราคา','menu-price');if(item.sample)element(detail,'div','ภาพจำลอง','note')});
  if(!rows.length)element(content,'p','ยังไม่มีเมนูในหมวดนี้');
  element(content,'footer',String(number));return page;
 }
