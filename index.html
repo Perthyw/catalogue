@@ -155,5 +155,5 @@ function restoreBookPosition(){
 if(viewport){viewport.addEventListener('resize',restoreBookPosition);viewport.addEventListener('scroll',()=>{if(zoomWasActive||viewport.scale<=1.02)restoreBookPosition()})}
 window.addEventListener('orientationchange',restoreBookPosition);
 window.addEventListener('pageshow',restoreBookPosition);
-if(window.St){refresh();setInterval(refresh,6000)}else status.textContent='โหลดหนังสือไม่สำเร็จ กรุณาโหลดหน้าใหม่';
+if(window.St){refresh()}else status.textContent='โหลดหนังสือไม่สำเร็จ กรุณาโหลดหน้าใหม่';
 </script></html>
