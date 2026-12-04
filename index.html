@@ -68,6 +68,11 @@ main{height:100dvh;min-height:100dvh;padding:20px 56px 68px;justify-content:cent
 #photoCanvas{inset:0;cursor:default;touch-action:manipulation}
 #photoLarge{width:auto;height:auto;max-width:min(78vw,520px);max-height:65dvh;pointer-events:auto;transform:none;will-change:auto;touch-action:manipulation}
 #photoClose{position:fixed;top:20px;right:20px;z-index:3;background:transparent;border:0;border-radius:0;box-shadow:none;color:#fff;font:36px/1 Arial,sans-serif;padding:8px;min-width:44px;min-height:44px;text-shadow:0 1px 4px #0008}
+#photoClose:focus:not(:focus-visible),.menu-photo:focus:not(:focus-visible){outline:none}
+@media(hover:none) and (pointer:coarse){
+ #photoClose:focus,#photoClose:focus-visible,.menu-photo:focus,.menu-photo:focus-visible{outline:none!important}
+ #photoClose,.menu-photo{-webkit-tap-highlight-color:transparent}
+}
 </style><main><div class="book-stage"><div id="book"></div></div><div class="controls"><button id="prev" disabled aria-label="ก่อนหน้า"><span aria-hidden="true">‹</span></button><button id="closeBook">close</button><button id="next" aria-label="ถัดไป"><span aria-hidden="true">›</span></button></div><p id="status" role="status" hidden></p></main><dialog id="photoViewer" aria-label="ดูรูปอาหาร"><button id="photoClose" aria-label="ปิดรูป">×</button><div id="photoCanvas"><img id="photoLarge" alt="" draggable="false"></div></dialog><script src="/page-flip.browser.js"></script><script>
 
 const photoViewer=document.getElementById('photoViewer');
