@@ -73,6 +73,9 @@ main{height:100dvh;min-height:100dvh;padding:20px 56px 68px;justify-content:cent
  #photoClose:focus,#photoClose:focus-visible,.menu-photo:focus,.menu-photo:focus-visible{outline:none!important}
  #photoClose,.menu-photo{-webkit-tap-highlight-color:transparent}
 }
+#photoClose:focus,#photoClose:focus-visible,.row img.menu-photo:focus,.row img.menu-photo:focus-visible{outline:0!important;box-shadow:none!important}
+#photoClose,.row img.menu-photo{-webkit-tap-highlight-color:transparent}
+@media(any-pointer:fine){#photoClose:focus-visible,.row img.menu-photo:focus-visible{outline:2px solid #781328!important;outline-offset:3px}}
 </style><main><div class="book-stage"><div id="book"></div></div><div class="controls"><button id="prev" disabled aria-label="ก่อนหน้า"><span aria-hidden="true">‹</span></button><button id="closeBook">close</button><button id="next" aria-label="ถัดไป"><span aria-hidden="true">›</span></button></div><p id="status" role="status" hidden></p></main><dialog id="photoViewer" aria-label="ดูรูปอาหาร"><button id="photoClose" aria-label="ปิดรูป">×</button><div id="photoCanvas"><img id="photoLarge" alt="" draggable="false"></div></dialog><script src="/page-flip.browser.js"></script><script>
 
 const photoViewer=document.getElementById('photoViewer');
@@ -83,6 +86,7 @@ function openPhoto(photo){
  photoLarge.src=photo.currentSrc||photo.src;
  photoLarge.alt=photo.alt;
  photoViewer.showModal();
+ if(window.matchMedia('(any-pointer:coarse)').matches)document.activeElement?.blur();
 }
 document.getElementById('photoClose').onclick=()=>photoViewer.close();
 photoViewer.addEventListener('click',event=>{
@@ -92,7 +96,8 @@ photoViewer.addEventListener('dblclick',event=>event.preventDefault());
 photoViewer.addEventListener('keydown',event=>event.stopPropagation());
 photoViewer.addEventListener('close',()=>{
  photoLarge.removeAttribute('src');
- photoOpener?.focus({preventScroll:true});
+ if(!window.matchMedia('(any-pointer:coarse)').matches)photoOpener?.focus({preventScroll:true});
+ else document.activeElement?.blur();
 });
 let pageNodes=[],pageFlip,items=[],groups=[],category='ทุกหมวด',signature='',turning=false;
 function element(parent,tag,text,cls){const node=document.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;parent.append(node);return node}
