@@ -6,7 +6,10 @@
     "sortablejs": "1.15.6"
   },
   "scripts": {
-    "build": "node build.cjs"
+    "build": "node build.cjs",
+    "deploy:cloudflare": "wrangler d1 migrations apply DB --remote && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
   }
 }
-
