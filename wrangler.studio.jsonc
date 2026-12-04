@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "studio",
+  "main": "cloudflare/studio-worker.js",
+  "compatibility_date": "2026-12-01",
+  "account_id": "0c2650f8213cfa054fd4676b95b2494f",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/",
+      "/api/*",
+      "/studio",
+      "/studio.html"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "grands-catalogue",
+      "database_id": "5b4eabb4-cc47-41cd-b0e3-446c1ecc7a76",
+      "migrations_dir": "cloudflare/migrations"
+    }
+  ]
+}
