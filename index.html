@@ -28,6 +28,7 @@ main{height:100dvh;min-height:100dvh;padding:20px 56px 68px;justify-content:cent
 #book{transition:transform .52s cubic-bezier(.22,.65,.3,1)}
 #book.closed-cover.opening-tablet{transform:none}
 #book.closed-cover:not(.opening-tablet) .stf__block{clip-path:inset(0 0 0 50%)}
+#book.closed-cover:not(.opening-tablet) .book-page:not(.book-cover){visibility:hidden}
 #book.closed-cover:not(.opening-tablet) :is(.stf__outerShadow,.stf__innerShadow,.stf__hardShadow,.stf__hardInnerShadow){visibility:hidden}
 .book-stage.closing-tablet #book :is(.stf__outerShadow,.stf__innerShadow,.stf__hardShadow,.stf__hardInnerShadow){visibility:hidden}
 .book-page .book-content{padding:clamp(14px,2vw,28px)}
@@ -132,35 +133,17 @@ async function previousPage(){
 prev.onclick=previousPage;next.onclick=()=>{if(!turning)pageFlip?.flipNext('bottom')};
 function closeTabletCover(){
  if(!pageFlip||turning||pageFlip.getCurrentPageIndex()===0)return;
- turning=true;prev.disabled=next.disabled=true;
- const stage=document.querySelector('.book-stage'),block=document.querySelector('#book .stf__block'),origin=block.getBoundingClientRect(),container=stage.getBoundingClientRect(),paper=pageFlip.getRender().getRect();
- const lid=pageNodes[0].cloneNode(true);lid.removeAttribute('style');lid.classList.remove('stf__item','--left','--right','--hard','--soft');lid.classList.add('rigid-closing-cover');
- lid.style.setProperty('left',origin.left-container.left+paper.left+paper.pageWidth+'px','important');lid.style.setProperty('top',origin.top-container.top+paper.top+'px','important');lid.style.setProperty('width',paper.pageWidth+'px','important');lid.style.setProperty('height',paper.height+'px','important');
- stage.classList.add('closing-tablet');stage.append(lid);
- let finished=false, fallback;
- const finish=()=>{
-   if(finished)return;
-   finished=true;
-   clearTimeout(fallback);
-   try{
-     pageFlip.turnToPage(0);
-   }finally{
-     lid.remove();
-     turning=false;
-     controls();
-     trackPaperStack();
-     requestAnimationFrame(()=>stage.classList.remove('closing-tablet'));
-   }
- };
- fallback=setTimeout(finish,420);
+ const stage=document.querySelector('.book-stage');
+ const book=document.getElementById('book');
+ stage.classList.add('closing-tablet');
  try{
-   const motion=lid.animate(
-     [{transform:'rotateY(-90deg)'},{transform:'rotateY(0deg)'}],
-     {duration:360,easing:'cubic-bezier(.35,0,.3,1)',fill:'forwards'}
-   );
-   motion.onfinish=motion.oncancel=finish;
- }catch{
-   finish();
+   pageFlip.turnToPage(0);
+   controls();
+   trackPaperStack();
+   // Apply the centered cover while the transform transition is disabled.
+   book.getBoundingClientRect();
+ }finally{
+   stage.classList.remove('closing-tablet');
  }
 }
 function closeHardCover(){
