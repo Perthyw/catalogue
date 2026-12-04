@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "grands-catalogue",
+  "name": "catalogue",
   "main": "cloudflare/worker.js",
   "compatibility_date": "2026-12-01",
   "account_id": "0c2650f8213cfa054fd4676b95b2494f",
