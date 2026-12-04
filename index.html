@@ -25,6 +25,7 @@ main{height:100dvh;min-height:100dvh;padding:20px 56px 68px;justify-content:cent
 .book-stage{width:min(1280px,calc(100vw - 112px),calc((100dvh - 96px) * 1.424242));padding:0;margin:0 auto;align-items:center}
 .book-stage:before,.book-stage.book-open:before{background:#f4ead5!important;border:none!important;box-shadow:1px 1px #bbaa8a,2px 2px #eee1c7,3px 3px #bbaa8a,4px 4px #eee1c7,5px 5px #781328,8px 12px 22px #49312625}
 .book-stage.closing-tablet #book{transition:none!important}
+.book-stage.closing-tablet:not(:has(#book.closed-cover)):before,.book-stage.closing-tablet:after{visibility:hidden}
 #book{transition:transform .52s cubic-bezier(.22,.65,.3,1)}
 #book.closed-cover.opening-tablet{transform:none}
 #book.closed-cover:not(.opening-tablet) .stf__block{clip-path:inset(0 0 0 50%)}
@@ -135,15 +136,59 @@ function closeTabletCover(){
  if(!pageFlip||turning||pageFlip.getCurrentPageIndex()===0)return;
  const stage=document.querySelector('.book-stage');
  const book=document.getElementById('book');
+ const block=book.querySelector('.stf__block');
+ const paper=pageFlip.getRender().getRect();
+ const origin=block.getBoundingClientRect(), container=stage.getBoundingClientRect();
+ const landscape=pageFlip.getOrientation()==='landscape';
+ const shift=landscape?-book.getBoundingClientRect().width/4:0;
+ const lid=pageNodes[0].cloneNode(true);
+ lid.removeAttribute('style');
+ lid.classList.remove('stf__item','--left','--right','--hard','--soft');
+ lid.classList.add('rigid-closing-cover');
+ const bounds={
+   left:origin.left-container.left+paper.left+paper.pageWidth,
+   top:origin.top-container.top+paper.top,
+   width:paper.pageWidth,
+   height:paper.height
+ };
+ for(const [side,value] of Object.entries(bounds))lid.style.setProperty(side,value+'px','important');
+ turning=true;
+ prev.disabled=next.disabled=true;
  stage.classList.add('closing-tablet');
+ stage.append(lid);
+ const animations=[];
+ const timing={duration:420,easing:'cubic-bezier(.3,0,.25,1)',fill:'both'};
+ let finished=false, fallback;
+ const finish=()=>{
+   if(finished)return;
+   finished=true;
+   clearTimeout(fallback);
+   try{
+     pageFlip.turnToPage(0);
+   }finally{
+     for(const animation of animations)animation.cancel();
+     lid.remove();
+     turning=false;
+     controls();
+     trackPaperStack();
+     book.getBoundingClientRect();
+     stage.classList.remove('closing-tablet');
+   }
+ };
  try{
-   pageFlip.turnToPage(0);
-   controls();
-   trackPaperStack();
-   // Apply the centered cover while the transform transition is disabled.
-   book.getBoundingClientRect();
- }finally{
-   stage.classList.remove('closing-tablet');
+   if(landscape){
+     animations.push(book.animate([{transform:'none'},{transform:'translateX('+shift+'px)'}],timing));
+     animations.push(block.animate([{clipPath:'inset(0)'},{clipPath:'inset(0 0 0 50%)'}],timing));
+   }
+   animations.push(lid.animate([
+     {transform:'translateX(0) rotateY(-90deg)'},
+     {transform:'translateX('+shift+'px) rotateY(0deg)'}
+   ],timing));
+   fallback=setTimeout(finish,480);
+   animations[animations.length-1].onfinish=finish;
+   animations[animations.length-1].oncancel=finish;
+ }catch{
+   finish();
  }
 }
 function closeHardCover(){
