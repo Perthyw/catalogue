@@ -41,6 +41,9 @@ main{height:100dvh;min-height:100dvh;padding:20px 56px 68px;justify-content:cent
 .controls #prev{left:var(--nav-left,8px)}.controls #next{right:var(--nav-right,8px)}
 .controls #closeBook{position:fixed;left:50%;bottom:calc(4px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:100;width:76px;height:44px;min-height:44px;background:transparent;border:0;box-shadow:none}
 .rigid-closing-cover{margin:0;box-shadow:none!important}
+}.book-page .row img.menu-photo{background:transparent}
+@media(min-width:651px){
+.book-stage.book-open.paper-ready:after{content:'';position:absolute;z-index:-1;pointer-events:none;left:var(--paper-left);top:var(--paper-top);width:calc(var(--paper-width) / 2);height:var(--paper-height);box-shadow:-1px 1px #bbaa8a,-2px 2px #eee1c7,-3px 3px #bbaa8a,-4px 4px #eee1c7,-5px 5px #781328}
 }</style><main><div class="book-stage"><div id="book"></div></div><div class="controls"><button id="prev" disabled aria-label="ก่อนหน้า"><span aria-hidden="true">‹</span></button><button id="closeBook">close</button><button id="next" aria-label="ถัดไป"><span aria-hidden="true">›</span></button></div><p id="status" role="status" hidden></p></main><script src="/page-flip.browser.js"></script><script>
 let pageNodes=[],pageFlip,items=[],groups=[],category='ทุกหมวด',signature='',turning=false;
 function element(parent,tag,text,cls){const node=document.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;parent.append(node);return node}
@@ -53,7 +56,7 @@ function menuPage(group,rows,number){
  for(const event of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click'])select.addEventListener(event,e=>e.stopPropagation());
  select.onchange=()=>{category=select.value;build(false);pageFlip.turnToPage(1);controls()};
  element(content,'h2',group);
- rows.forEach(item=>{const row=element(content,'div','','row'),photo=element(row,'img');photo.src=item.image||'/placeholder.webp';photo.alt=item.image?item.name:'ภาพอาหารรอเพิ่ม';photo.onerror=()=>{photo.onerror=null;photo.src='/placeholder.webp'};const detail=element(row,'div');element(detail,'strong',item.name);element(detail,'div','น้ำหนัก '+(item.weight?item.weight+' กรัม':'รอยืนยัน'),'meta');element(row,'div',item.price?item.price+' บาท':'รอยืนยันราคา','menu-price');if(item.sample)element(detail,'div','ภาพจำลอง','note')});
+ rows.forEach(item=>{const row=element(content,'div','','row'),photo=element(row,'img');photo.src=item.image||'/placeholder.webp';photo.classList.toggle('menu-photo',Boolean(item.image));photo.alt=item.image?item.name:'ภาพอาหารรอเพิ่ม';photo.onerror=()=>{photo.onerror=null;photo.classList.remove('menu-photo');photo.src='/placeholder.webp'};const detail=element(row,'div');element(detail,'strong',item.name);element(detail,'div','น้ำหนัก '+(item.weight?item.weight+' กรัม':'รอยืนยัน'),'meta');element(row,'div',item.price?item.price+' บาท':'รอยืนยันราคา','menu-price');if(item.sample)element(detail,'div','ภาพจำลอง','note')});
  if(!rows.length)element(content,'p','ยังไม่มีเมนูในหมวดนี้');
  element(content,'footer',String(number));return page;
 }
@@ -79,10 +82,11 @@ function build(keep){
  for(const group of (category==='ทุกหมวด'?groups:[category])){
  const rows=items.filter(i=>i.category===group&&i.active!==false);
  if(!rows.length){if(category!=='ทุกหมวด')pages.push(menuPage(group,[],n++));continue}
- for(let i=0;i<rows.length;i+=10){const batch=rows.slice(i,i+10),split=mobile&&batch.length<=5?Math.ceil(batch.length/2):5;pages.push(menuPage(group,batch.slice(0,split),n++),menuPage(group,batch.slice(split),n++))}
+ for(let i=0;i<rows.length;i+=5)pages.push(menuPage(group,rows.slice(i,i+5),n++));
+ if(!mobile&&Math.ceil(rows.length/5)%2)pages.push(menuPage(group,[],n++));
  }
  if(pages.length===1)pages.push(menuPage('เมนูอาหาร',[],n++));
- if(pages.length%2)pages.push(menuPage('',[],n++));
+ if(!mobile&&pages.length%2)pages.push(menuPage('',[],n++));
  const back=document.createElement('article');back.className='book-page';back.dataset.density='soft';element(back,'div',"The Grand's",'book-content');pages.push(back);
  pageNodes=pages;
  if(!pageFlip){
@@ -133,8 +137,21 @@ function closeTabletCover(){
  const lid=pageNodes[0].cloneNode(true);lid.removeAttribute('style');lid.classList.remove('stf__item','--left','--right','--hard','--soft');lid.classList.add('rigid-closing-cover');
  lid.style.setProperty('left',origin.left-container.left+paper.left+paper.pageWidth+'px','important');lid.style.setProperty('top',origin.top-container.top+paper.top+'px','important');lid.style.setProperty('width',paper.pageWidth+'px','important');lid.style.setProperty('height',paper.height+'px','important');
  stage.classList.add('closing-tablet');stage.append(lid);
- const motion=lid.animate([{transform:'perspective(1600px) rotateY(-160deg)'},{transform:'perspective(1600px) rotateY(0deg)'}],{duration:480,easing:'linear',fill:'forwards'});
- motion.onfinish=()=>{pageFlip.turnToPage(0);controls();requestAnimationFrame(()=>{lid.remove();stage.classList.remove('closing-tablet');turning=false;controls()})};
+ const finish=()=>{
+   pageFlip.getRender().clearShadow?.();
+   pageFlip.turnToPage(0);
+   lid.remove();
+   turning=false;
+   controls();
+   trackPaperStack();
+   requestAnimationFrame(()=>stage.classList.remove('closing-tablet'));
+ };
+ const motion=lid.animate(
+   [{transform:'rotateY(-90deg)'},{transform:'rotateY(0deg)'}],
+   {duration:360,easing:'cubic-bezier(.35,0,.3,1)',fill:'forwards'}
+ );
+ motion.onfinish=finish;
+ motion.oncancel=finish;
 }
 function closeHardCover(){
  if(window.innerWidth>650){closeTabletCover();return}
