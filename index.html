@@ -52,7 +52,73 @@ main{height:100dvh;min-height:100dvh;padding:20px 56px 68px;justify-content:cent
  .book-stage{width:min(calc(100vw - 36px),calc((100dvh - 96px) * 1.424242))}
  .controls #prev{left:0}.controls #next{right:0}
 }
-</style><main><div class="book-stage"><div id="book"></div></div><div class="controls"><button id="prev" disabled aria-label="ก่อนหน้า"><span aria-hidden="true">‹</span></button><button id="closeBook">close</button><button id="next" aria-label="ถัดไป"><span aria-hidden="true">›</span></button></div><p id="status" role="status" hidden></p></main><script src="/page-flip.browser.js"></script><script>
+
+.row img.menu-photo{cursor:zoom-in}
+#photoViewer{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#f8f1e6;color:#781328;overflow:hidden}
+#photoViewer::backdrop{background:#211719cc}
+.photo-toolbar{position:absolute;inset:0 0 auto;z-index:2;display:flex;align-items:center;justify-content:center;gap:14px;padding:12px;background:#f8f1e6ed}
+.photo-toolbar button{min-width:44px;min-height:44px;padding:8px 12px}
+#photoClose{position:absolute;right:12px}
+#photoCanvas{position:absolute;inset:72px 0 0;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab}
+#photoLarge{max-width:90%;max-height:90%;object-fit:contain;user-select:none;pointer-events:none;transform-origin:center;will-change:transform}
+#photoCaption{position:absolute;bottom:12px;left:15%;right:15%;text-align:center;pointer-events:none;background:#f8f1e6d9;border-radius:8px;padding:4px}
+</style><main><div class="book-stage"><div id="book"></div></div><div class="controls"><button id="prev" disabled aria-label="ก่อนหน้า"><span aria-hidden="true">‹</span></button><button id="closeBook">close</button><button id="next" aria-label="ถัดไป"><span aria-hidden="true">›</span></button></div><p id="status" role="status" hidden></p></main><dialog id="photoViewer" aria-label="ดูรูปอาหาร"><div class="photo-toolbar"><button id="photoMinus" aria-label="ย่อรูป">−</button><output id="photoScale" aria-live="polite">100%</output><button id="photoPlus" aria-label="ขยายรูป">+</button><button id="photoClose" aria-label="ปิดรูป">×</button></div><div id="photoCanvas"><img id="photoLarge" alt="" draggable="false"></div><div id="photoCaption"></div></dialog><script src="/page-flip.browser.js"></script><script>
+
+const photoViewer=document.getElementById('photoViewer');
+const photoLarge=document.getElementById('photoLarge');
+const photoCanvas=document.getElementById('photoCanvas');
+let photoZoom=1,photoX=0,photoY=0,photoOpener=null;
+const photoPointers=new Map();
+let photoPinch=null;
+function drawPhoto(){
+ photoZoom=Math.max(1,Math.min(4,photoZoom));
+ const limitX=photoCanvas.clientWidth*(photoZoom-1)/2;
+ const limitY=photoCanvas.clientHeight*(photoZoom-1)/2;
+ photoX=Math.max(-limitX,Math.min(limitX,photoX));
+ photoY=Math.max(-limitY,Math.min(limitY,photoY));
+ photoLarge.style.transform='translate('+photoX+'px,'+photoY+'px) scale('+photoZoom+')';
+ document.getElementById('photoScale').textContent=Math.round(photoZoom*100)+'%';
+ document.getElementById('photoMinus').disabled=photoZoom<=1;
+ document.getElementById('photoPlus').disabled=photoZoom>=4;
+}
+function openPhoto(photo){
+ photoOpener=photo;
+ photoLarge.src=photo.currentSrc||photo.src;
+ photoLarge.alt=photo.alt;
+ document.getElementById('photoCaption').textContent=photo.alt;
+ photoZoom=1;photoX=photoY=0;photoPointers.clear();photoPinch=null;
+ photoViewer.showModal();drawPhoto();
+}
+document.getElementById('photoClose').onclick=()=>photoViewer.close();
+document.getElementById('photoPlus').onclick=()=>{photoZoom+=.5;drawPhoto()};
+document.getElementById('photoMinus').onclick=()=>{photoZoom-=.5;drawPhoto()};
+photoViewer.addEventListener('close',()=>{
+ photoPointers.clear();photoPinch=null;photoLarge.removeAttribute('src');photoOpener?.focus();
+});
+photoViewer.addEventListener('keydown',e=>{if(e.key!=='Escape')e.stopPropagation()});
+function pinchDistance(){
+ const points=Array.from(photoPointers.values());
+ return Math.hypot(points[1].x-points[0].x,points[1].y-points[0].y);
+}
+photoCanvas.addEventListener('pointerdown',e=>{
+ photoCanvas.setPointerCapture(e.pointerId);
+ photoPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(photoPointers.size===2)photoPinch={distance:pinchDistance(),zoom:photoZoom};
+});
+photoCanvas.addEventListener('pointermove',e=>{
+ const old=photoPointers.get(e.pointerId);if(!old)return;
+ photoPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(photoPointers.size===2&&photoPinch&&photoPinch.distance>0){
+   photoZoom=photoPinch.zoom*pinchDistance()/photoPinch.distance;
+ }else if(photoPointers.size===1&&photoZoom>1){photoX+=e.clientX-old.x;photoY+=e.clientY-old.y}
+ drawPhoto();
+});
+function releasePhotoPointer(e){photoPointers.delete(e.pointerId);photoPinch=null}
+photoCanvas.addEventListener('pointerup',releasePhotoPointer);
+photoCanvas.addEventListener('pointercancel',releasePhotoPointer);
+photoCanvas.addEventListener('wheel',e=>{e.preventDefault();photoZoom+=e.deltaY<0?.2:-.2;drawPhoto()},{passive:false});
+photoCanvas.addEventListener('dblclick',()=>{photoZoom=photoZoom>1?1:2;photoX=photoY=0;drawPhoto()});
+
 let pageNodes=[],pageFlip,items=[],groups=[],category='ทุกหมวด',signature='',turning=false;
 function element(parent,tag,text,cls){const node=document.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;parent.append(node);return node}
 function menuPage(group,rows,number){
@@ -64,7 +130,7 @@ function menuPage(group,rows,number){
  for(const event of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click'])select.addEventListener(event,e=>e.stopPropagation());
  select.onchange=()=>{category=select.value;build(false);pageFlip.turnToPage(1);controls()};
  element(content,'h2',group);
- rows.forEach(item=>{const row=element(content,'div','','row'),photo=element(row,'img');photo.src=item.image||'/placeholder.webp';photo.classList.toggle('menu-photo',Boolean(item.image));photo.alt=item.image?item.name:'ภาพอาหารรอเพิ่ม';photo.onerror=()=>{photo.onerror=null;photo.classList.remove('menu-photo');photo.src='/placeholder.webp'};const detail=element(row,'div');element(detail,'strong',item.name);element(detail,'div','น้ำหนัก '+(item.weight?item.weight+' กรัม':'รอยืนยัน'),'meta');element(row,'div',item.price?item.price+' บาท':'รอยืนยันราคา','menu-price');if(item.sample)element(detail,'div','ภาพจำลอง','note')});
+ rows.forEach(item=>{const row=element(content,'div','','row'),photo=element(row,'img');photo.src=item.image||'/placeholder.webp';photo.classList.toggle('menu-photo',Boolean(item.image));if(item.image){photo.tabIndex=0;photo.setAttribute('role','button');photo.setAttribute('aria-label','ดูรูป '+item.name);photo.onclick=e=>{e.stopPropagation();if(!turning)openPhoto(photo)};photo.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();openPhoto(photo)}}}photo.alt=item.image?item.name:'ภาพอาหารรอเพิ่ม';photo.onerror=()=>{photo.onerror=null;photo.classList.remove('menu-photo');photo.src='/placeholder.webp'};const detail=element(row,'div');element(detail,'strong',item.name);element(detail,'div','น้ำหนัก '+(item.weight?item.weight+' กรัม':'รอยืนยัน'),'meta');element(row,'div',item.price?item.price+' บาท':'รอยืนยันราคา','menu-price');if(item.sample)element(detail,'div','ภาพจำลอง','note')});
  if(!rows.length)element(content,'p','ยังไม่มีเมนูในหมวดนี้');
  element(content,'footer',String(number));return page;
 }
@@ -202,7 +268,7 @@ closeBook.onclick=closeHardCover;
 const desktopBook=document.getElementById('book');
 let desktopGesture=null;
 desktopBook.addEventListener('pointerdown',event=>{
- if(event.pointerType!=='mouse'||window.innerWidth<=650||turning||event.target.closest('select,button'))return;
+ if(event.pointerType!=='mouse'||window.innerWidth<=650||turning||event.target.closest('select,button,.menu-photo'))return;
  const rect=desktopBook.getBoundingClientRect();
  desktopGesture={x:event.clientX,left:event.clientX<rect.left+rect.width/2};
  desktopBook.setPointerCapture(event.pointerId);
@@ -225,7 +291,7 @@ desktopBook.addEventListener('pointerup',event=>{
 });
 desktopBook.addEventListener('pointercancel',()=>{desktopGesture=null});
 let swipeStart=null;
-document.getElementById('book').addEventListener('pointerdown',e=>{if(window.innerWidth>650||e.target.closest('select,button')||turning)return;swipeStart={x:e.clientX,y:e.clientY}});
+document.getElementById('book').addEventListener('pointerdown',e=>{if(window.innerWidth>650||e.target.closest('select,button,.menu-photo')||turning)return;swipeStart={x:e.clientX,y:e.clientY}});
 document.getElementById('book').addEventListener('pointerup',e=>{if(!swipeStart)return;const delta=e.clientX-swipeStart.x;swipeStart=null;if(Math.abs(delta)<40)return;if(delta>0)previousPage();else next.click()});
 document.onkeydown=e=>{if(e.target.tagName==='SELECT')return;if(e.key==='ArrowRight')next.click();if(e.key==='ArrowLeft')prev.click()};
 const viewport=window.visualViewport;
