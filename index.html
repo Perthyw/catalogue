@@ -199,6 +199,26 @@ function closeHardCover(){
  motion.onfinish=()=>{pageFlip.turnToPage(0);requestAnimationFrame(()=>requestAnimationFrame(()=>{lid.remove();turning=false;controls()}))};
 }
 closeBook.onclick=closeHardCover;
+const desktopBook=document.getElementById('book');
+function isDesktopCoverEdge(event){
+ if(window.innerWidth<=650||window.matchMedia('(pointer:coarse)').matches||!pageFlip||turning)return false;
+ const index=pageFlip.getCurrentPageIndex();
+ if(index===0||index>2)return false;
+ const block=desktopBook.querySelector('.stf__block');
+ if(!block)return false;
+ const origin=block.getBoundingClientRect(),paper=pageFlip.getRender().getRect();
+ return event.clientX<origin.left+paper.left+paper.pageWidth;
+}
+desktopBook.addEventListener('mousemove',event=>{
+ if(isDesktopCoverEdge(event)){event.stopImmediatePropagation()}
+},true);
+desktopBook.addEventListener('mousedown',event=>{
+ if(!isDesktopCoverEdge(event)||event.target.closest('select,button'))return;
+ event.preventDefault();
+ event.stopImmediatePropagation();
+ closeTabletCover();
+},true);
+
 let swipeStart=null;
 document.getElementById('book').addEventListener('pointerdown',e=>{if(window.innerWidth>650||e.target.closest('select,button')||turning)return;swipeStart={x:e.clientX,y:e.clientY}});
 document.getElementById('book').addEventListener('pointerup',e=>{if(!swipeStart)return;const delta=e.clientX-swipeStart.x;swipeStart=null;if(Math.abs(delta)<40)return;if(delta>0)previousPage();else next.click()});
