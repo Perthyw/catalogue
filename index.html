@@ -47,6 +47,11 @@ main{height:100dvh;min-height:100dvh;padding:20px 56px 68px;justify-content:cent
 @media(min-width:651px){
 .book-stage.book-open.paper-ready:after{content:'';position:absolute;z-index:-1;pointer-events:none;left:var(--paper-left);top:var(--paper-top);width:calc(var(--paper-width) / 2);height:var(--paper-height);box-shadow:-1px 1px #bbaa8a,-2px 2px #eee1c7,-3px 3px #bbaa8a,-4px 4px #eee1c7,-5px 5px #781328}
 }@media(min-width:651px){.book-stage.cover-only-closing #book{visibility:hidden}.book-stage.cover-only-closing:after{display:none!important}.book-stage.cover-only-closing .rigid-closing-cover{visibility:visible;overflow:hidden}}
+@media(min-width:651px) and (max-width:1400px) and (orientation:portrait) and (pointer:coarse){
+ main{padding:16px 18px 68px}
+ .book-stage{width:min(calc(100vw - 36px),calc((100dvh - 96px) * 1.424242))}
+ .controls #prev{left:0}.controls #next{right:0}
+}
 </style><main><div class="book-stage"><div id="book"></div></div><div class="controls"><button id="prev" disabled aria-label="ก่อนหน้า"><span aria-hidden="true">‹</span></button><button id="closeBook">close</button><button id="next" aria-label="ถัดไป"><span aria-hidden="true">›</span></button></div><p id="status" role="status" hidden></p></main><script src="/page-flip.browser.js"></script><script>
 let pageNodes=[],pageFlip,items=[],groups=[],category='ทุกหมวด',signature='',turning=false;
 function element(parent,tag,text,cls){const node=document.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;parent.append(node);return node}
@@ -93,7 +98,7 @@ function build(keep){
  const back=document.createElement('article');back.className='book-page';back.dataset.density='soft';element(back,'div',"The Grand's",'book-content');pages.push(back);
  pageNodes=pages;
  if(!pageFlip){
- pageFlip=new St.PageFlip(document.getElementById('book'),{width:mobile?window.innerWidth-16:470,height:mobile?window.innerHeight-82:660,size:mobile?'fixed':'stretch',minWidth:mobile?window.innerWidth-16:280,maxWidth:mobile?window.innerWidth-16:2000,minHeight:mobile?window.innerHeight-82:394,maxHeight:mobile?window.innerHeight-82:2000,showCover:true,usePortrait:true,drawShadow:true,maxShadowOpacity:.14,flippingTime:mobile?800:620,showPageCorners:true,clickEventForward:false,mobileScrollSupport:true,useMouseEvents:!mobile,startPage:0});
+ pageFlip=new St.PageFlip(document.getElementById('book'),{width:mobile?window.innerWidth-16:470,height:mobile?window.innerHeight-82:660,size:mobile?'fixed':'stretch',minWidth:mobile?window.innerWidth-16:280,maxWidth:mobile?window.innerWidth-16:2000,minHeight:mobile?window.innerHeight-82:394,maxHeight:mobile?window.innerHeight-82:2000,showCover:true,usePortrait:true,drawShadow:true,maxShadowOpacity:.14,flippingTime:mobile?800:620,showPageCorners:true,clickEventForward:false,mobileScrollSupport:true,useMouseEvents:!mobile&&!window.matchMedia('(pointer:coarse)').matches,startPage:0});
  pageFlip.on('flip',controls);pageFlip.on('changeOrientation',()=>requestAnimationFrame(controls));pageFlip.on('changeState',e=>{turning=e.data!=='read';if(!mobile){document.getElementById('book').classList.toggle('opening-tablet',(e.data==='flipping'||e.data==='user_fold')&&pageFlip.getCurrentPageIndex()===0)}queuePaperStack();prev.disabled=turning||pageFlip.getCurrentPageIndex()===0;next.disabled=turning||pageFlip.getCurrentPageIndex()>=pageFlip.getPageCount()-2;if(!turning)controls()});pageFlip.loadFromHTML(pages);
  }else pageFlip.updateFromHtml(pages);
  pageFlip.turnToPage(Math.min(old,pages.length-1));controls();
@@ -105,7 +110,7 @@ async function refresh(){
 
 async function previousPage(){
  if(!pageFlip||turning||pageFlip.getCurrentPageIndex()===0)return;
- if(window.innerWidth>650){pageFlip.flipPrev('bottom');return}
+ if(window.innerWidth>650){if(pageFlip.getCurrentPageIndex()<=2){closeTabletCover()}else{pageFlip.flipPrev('bottom')}return}
  const current=pageFlip.getCurrentPageIndex(),target=current-1;
  if(target===0){closeHardCover();return}
  turning=true;prev.disabled=next.disabled=true;
