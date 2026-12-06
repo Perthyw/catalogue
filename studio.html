@@ -21,17 +21,30 @@ async function loadBook(){
  const r=await fetch('/api/catalog',{headers:{Authorization:'Bearer '+key}});
  if(!r.ok){sessionStorage.removeItem('grandsKey');key='';loginForm.hidden=false;workspace.hidden=true;document.body.classList.add('signed-out');loginStatus.textContent=r.status===403?'รหัสไม่ถูกต้อง กรุณาลองอีกครั้ง':'โหลดข้อมูลไม่ได้ กรุณาลองอีกครั้ง';return}
  const d=await r.json();if(!Array.isArray(d.items)||!Array.isArray(d.groups))throw Error();
- sessionStorage.grandsKey=key;items=d.items;groups=d.groups;revision=d.revision;draw();addMenu.disabled=addGroup.disabled=false;loginForm.hidden=true;workspace.hidden=false;document.body.classList.remove('signed-out');editorPassword.value='';editorPassword.type='password';showPassword.setAttribute('aria-pressed','false');msg.textContent=items.length+' รายการ';
+ sessionStorage.grandsKey=key;items=d.items;groups=d.groups;revision=d.revision;rememberSavedImages();draw();addMenu.disabled=addGroup.disabled=false;loginForm.hidden=true;workspace.hidden=false;document.body.classList.remove('signed-out');editorPassword.value='';editorPassword.type='password';showPassword.setAttribute('aria-pressed','false');msg.textContent=items.length+' รายการ';
  }catch{workspace.hidden=true;document.body.classList.add('signed-out');loginForm.hidden=false;loginStatus.textContent='เชื่อมต่อข้อมูลไม่ได้ กรุณาลองอีกครั้ง'}
 }
 loginForm.onsubmit=e=>{e.preventDefault();key=editorPassword.value.trim();loadBook()};
+let storedImagePositions=new Map();
+function rememberSavedImages(){
+ storedImagePositions=new Map();
+ items.forEach((item,index)=>{if(item.image)storedImagePositions.set(item.image,index)});
+}
+function itemsForSave(){
+ return items.map(item=>{
+  if(item.image&&storedImagePositions.has(item.image)){
+   return {...item,image:{storedPosition:storedImagePositions.get(item.image)}};
+  }
+  return item;
+ });
+}
 async function save(){
  document.body.inert=true;
  try{
   const response=await fetch('/api/catalog',{
    method:'POST',
    headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
-   body:JSON.stringify({revision,items,groups})
+   body:JSON.stringify({revision,items:itemsForSave(),groups})
   });
   const text=await response.text();
   let data;
@@ -44,6 +57,7 @@ async function save(){
   if(!response.ok)throw Error(data.error||'บันทึกไม่สำเร็จ (HTTP '+response.status+')');
   if(!Number.isSafeInteger(data.revision))throw Error('เซิร์ฟเวอร์ไม่ได้ยืนยันการบันทึก กรุณาลองอีกครั้ง');
   revision=data.revision;
+  rememberSavedImages();
   draw();
   msg.replaceChildren(document.createTextNode(items.length+' รายการ'));
  }catch(error){
