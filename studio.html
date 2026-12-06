@@ -25,7 +25,40 @@ async function loadBook(){
  }catch{workspace.hidden=true;document.body.classList.add('signed-out');loginForm.hidden=false;loginStatus.textContent='เชื่อมต่อข้อมูลไม่ได้ กรุณาลองอีกครั้ง'}
 }
 loginForm.onsubmit=e=>{e.preventDefault();key=editorPassword.value.trim();loadBook()};
-async function save(){document.body.inert=true;try{const r=await fetch('/api/catalog',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({revision,items,groups})});if(!r.ok)throw Error((await r.json()).error);revision=(await r.json()).revision;draw();msg.textContent=items.length+' รายการ'}catch(e){alert(e.message);await loadBook()}finally{document.body.inert=false}}
+async function save(){
+ document.body.inert=true;
+ try{
+  const response=await fetch('/api/catalog',{
+   method:'POST',
+   headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
+   body:JSON.stringify({revision,items,groups})
+  });
+  const text=await response.text();
+  let data;
+  try{data=JSON.parse(text)}catch{
+   const explanation=response.status===413
+    ?'ข้อมูลรูปมีขนาดใหญ่เกินกว่าที่ระบบรับได้'
+    :'เซิร์ฟเวอร์ตอบกลับเป็นหน้าเว็บแทนข้อมูล (HTTP '+response.status+') อาจเป็นหน้าตรวจสอบของ Cloudflare หรือข้อผิดพลาดการเชื่อมต่อ';
+   throw Error(explanation+' กรุณาลองบันทึกอีกครั้ง');
+  }
+  if(!response.ok)throw Error(data.error||'บันทึกไม่สำเร็จ (HTTP '+response.status+')');
+  if(!Number.isSafeInteger(data.revision))throw Error('เซิร์ฟเวอร์ไม่ได้ยืนยันการบันทึก กรุณาลองอีกครั้ง');
+  revision=data.revision;
+  draw();
+  msg.replaceChildren(document.createTextNode(items.length+' รายการ'));
+ }catch(error){
+  draw();
+  msg.replaceChildren(document.createTextNode('ยังยืนยันการบันทึกไม่ได้ รายการที่แก้ยังอยู่ในหน้านี้ กรุณาอย่ารีเฟรช '));
+  const retry=document.createElement('button');
+  retry.type='button';
+  retry.textContent='ลองบันทึกอีกครั้ง';
+  retry.onclick=save;
+  msg.append(retry);
+  alert(error.message);
+ }finally{
+  document.body.inert=false;
+ }
+}
 function reset(){editing=-1;form.reset();cancel.hidden=false;heading.textContent='เพิ่มเมนู'}
 function trashIcon(button){button.classList.add('delete');button.innerHTML="<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7\"/></svg>"}
 function editIcon(button){button.classList.add('edit-action');button.innerHTML="<svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-6\"/><path d=\"m15 6 4 4M8 16l1-4L19 2a2.12 2.12 0 0 1 3 3L12 15l-4 1\"/></svg>"}
