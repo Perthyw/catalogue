@@ -18,9 +18,20 @@ export default {
     if(Number(request.headers.get('Content-Length')||0)>8000000)return json({error:'รูปมีขนาดรวมใหญ่เกินไป กรุณาลดขนาดรูป'},413);
     const text=await request.text();if(text.length>8000000)return json({error:'ข้อมูลมีขนาดใหญ่เกินไป'},413);
     let data;try{data=JSON.parse(text)}catch{return json({error:'ข้อมูลไม่ถูกต้อง'},400)}
-    if(!validate(data))return json({error:'ข้อมูลไม่ครบหรือรูปมีขนาดใหญ่เกินไป'},400);
     const current=await env.DB.prepare('SELECT revision FROM catalog_state WHERE id=1').first();
     if(data.revision!==current.revision)return json({error:'มีคนแก้ไขก่อนหน้า กรุณาโหลดหน้าใหม่'},409);
+    if(Array.isArray(data.items)&&data.items.some(item=>item?.image&&typeof item.image==='object')){
+      const stored=await env.DB.prepare('SELECT position,data_json FROM catalog_items ORDER BY position').all();
+      const images=new Map(stored.results.map(row=>[row.position,JSON.parse(row.data_json).image||'']));
+      for(const item of data.items){
+        if(item?.image&&typeof item.image==='object'){
+          const position=item.image.storedPosition;
+          if(!Number.isSafeInteger(position)||!images.has(position))return json({error:'รูปอ้างอิงไม่ถูกต้อง กรุณาโหลดข้อมูลใหม่'},400);
+          item.image=images.get(position);
+        }
+      }
+    }
+    if(!validate(data))return json({error:'ข้อมูลไม่ครบหรือรูปมีขนาดใหญ่เกินไป'},400);
     const revision=data.revision+1,commands=[
       env.DB.prepare('INSERT INTO catalog_revisions (revision) VALUES (?)').bind(revision),
       env.DB.prepare('UPDATE catalog_state SET revision=?, groups_json=? WHERE id=1').bind(revision,JSON.stringify(data.groups)),
