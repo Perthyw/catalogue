@@ -1,7 +1,25 @@
 function cleanTermsHTML(value){
+ const colors={red:['#80162a','rgb(128, 22, 42)'],white:['#ffffff','rgb(255, 255, 255)'],black:['#000000','rgb(0, 0, 0)'],green:['#bce8b5','rgb(188, 232, 181)'],yellow:['#ffe7a0','rgb(255, 231, 160)'],rose:['#f4a6a6','rgb(244, 166, 166)']};
+ const colorName=value=>Object.keys(colors).find(key=>colors[key].includes(value.toLowerCase().trim()));
  return String(value||'').replace(/<[^>]*>|[<>]/g,token=>{
-  const match=token.match(/^<(\/?)(strong|b|mark|p|div|br|ul|ol|li)>$/i);
-  return match?'<'+match[1]+match[2].toLowerCase()+'>':token==='<'?'&lt;':token==='>'?'&gt;':'';
+  const simple=token.match(/^<(\/?)(strong|b|mark|p|div|br|ul|ol|li)>$/i);
+  if(simple)return '<'+simple[1]+simple[2].toLowerCase()+'>';
+  if(/^<\/(span|font)>$/i.test(token))return '</span>';
+  if(/^<(span|font)\b/i.test(token)){
+   const classes=[];
+   const attr=token.match(/\bclass=["']([^"']*)["']/i);
+   if(attr)for(const name of attr[1].split(/\s+/))if(/^(ink-(red|white|black)|hl-(green|yellow|rose))$/.test(name))classes.push(name);
+   const style=token.match(/\bstyle=["']([^"']*)["']/i);
+   if(style)for(const rule of style[1].split(';')){
+    const colon=rule.indexOf(':'),property=rule.slice(0,colon).trim().toLowerCase(),name=colorName(rule.slice(colon+1));
+    if(property==='color'&&['red','white','black'].includes(name)){for(let i=classes.length-1;i>=0;i--)if(classes[i].startsWith('ink-'))classes.splice(i,1);classes.push('ink-'+name);}
+    if(property==='background-color'&&(['green','yellow','rose'].includes(name)||['transparent','rgba(0, 0, 0, 0)'].includes(rule.slice(colon+1).trim().toLowerCase()))){for(let i=classes.length-1;i>=0;i--)if(classes[i].startsWith('hl-'))classes.splice(i,1);if(name)classes.push('hl-'+name);}
+   }
+   const font=token.match(/\bcolor=["']([^"']*)["']/i),name=font&&colorName(font[1]);
+   if(['red','white','black'].includes(name))classes.push('ink-'+name);
+   return '<span'+(classes.length?' class="'+[...new Set(classes)].join(' ')+'"':'')+'>';
+  }
+  return token==='<'?'&lt;':token==='>'?'&gt;':'';
  });
 }
 const json=(data,status=200,headers={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store',...headers}});

@@ -94,7 +94,7 @@ main{height:100dvh;min-height:100dvh;padding:20px 56px 68px;justify-content:cent
 #photoClose:focus,#photoClose:focus-visible,.row img.menu-photo:focus,.row img.menu-photo:focus-visible{outline:0!important;box-shadow:none!important}
 #photoClose,.row img.menu-photo{-webkit-tap-highlight-color:transparent}
 @media(any-pointer:fine){#photoClose:focus-visible,.row img.menu-photo:focus-visible{outline:2px solid #781328!important;outline-offset:3px}}
-.terms-copy{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;line-height:1.85;font-size:clamp(14px,1.25vw,18px);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;touch-action:pan-y}.terms-copy p,.terms-copy div{margin:0 0 .7em}.terms-copy mark{background:#ffe7a0;color:inherit}.terms-copy:focus{outline:none}.terms-page .book-content{overflow:hidden}@media(max-width:650px){.terms-copy{font-size:16px}}</style><main><div class="book-stage"><div id="book"></div></div><div class="controls"><button id="prev" disabled aria-label="ก่อนหน้า"><span aria-hidden="true">‹</span></button><button id="closeBook">close</button><button id="next" aria-label="ถัดไป"><span aria-hidden="true">›</span></button></div><p id="status" role="status" hidden></p></main><dialog id="photoViewer" aria-label="ดูรูปอาหาร"><button id="photoClose" aria-label="ปิดรูป">×</button><div id="photoCanvas"><img id="photoLarge" alt="" draggable="false"></div></dialog><script src="/page-flip.browser.js"></script><script>
+.terms-copy{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;line-height:1.85;font-size:clamp(14px,1.25vw,18px);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;touch-action:pan-y}.terms-copy p,.terms-copy div{margin:0 0 .7em}.terms-copy mark{background:#ffe7a0;color:inherit}.terms-copy:focus{outline:none}.terms-page .book-content{overflow:hidden}@media(max-width:650px){.terms-copy{font-size:16px}}.ink-red{color:#80162a}.ink-white{color:#fff}.ink-black{color:#000}.hl-green{background-color:#bce8b5}.hl-yellow{background-color:#ffe7a0}.hl-rose{background-color:#f4a6a6}.terms-page h2{text-align:center}</style><main><div class="book-stage"><div id="book"></div></div><div class="controls"><button id="prev" disabled aria-label="ก่อนหน้า"><span aria-hidden="true">‹</span></button><button id="closeBook">close</button><button id="next" aria-label="ถัดไป"><span aria-hidden="true">›</span></button></div><p id="status" role="status" hidden></p></main><dialog id="photoViewer" aria-label="ดูรูปอาหาร"><button id="photoClose" aria-label="ปิดรูป">×</button><div id="photoCanvas"><img id="photoLarge" alt="" draggable="false"></div></dialog><script src="/page-flip.browser.js"></script><script>
 
 const photoViewer=document.getElementById('photoViewer');
 const photoLarge=document.getElementById('photoLarge');
@@ -120,16 +120,34 @@ photoViewer.addEventListener('close',()=>{
 let pageNodes=[],pageFlip,items=[],groups=[],terms=['',''],category='ทุกหมวด',signature='',turning=false;
 function element(parent,tag,text,cls){const node=document.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;parent.append(node);return node}
 function cleanTermsHTML(value){
+ const colors={red:['#80162a','rgb(128, 22, 42)'],white:['#ffffff','rgb(255, 255, 255)'],black:['#000000','rgb(0, 0, 0)'],green:['#bce8b5','rgb(188, 232, 181)'],yellow:['#ffe7a0','rgb(255, 231, 160)'],rose:['#f4a6a6','rgb(244, 166, 166)']};
+ const colorName=value=>Object.keys(colors).find(key=>colors[key].includes(value.toLowerCase().trim()));
  return String(value||'').replace(/<[^>]*>|[<>]/g,token=>{
-  const match=token.match(/^<(\/?)(strong|b|mark|p|div|br|ul|ol|li)>$/i);
-  return match?'<'+match[1]+match[2].toLowerCase()+'>':token==='<'?'&lt;':token==='>'?'&gt;':'';
+  const simple=token.match(/^<(\/?)(strong|b|mark|p|div|br|ul|ol|li)>$/i);
+  if(simple)return '<'+simple[1]+simple[2].toLowerCase()+'>';
+  if(/^<\/(span|font)>$/i.test(token))return '</span>';
+  if(/^<(span|font)\b/i.test(token)){
+   const classes=[];
+   const attr=token.match(/\bclass=["']([^"']*)["']/i);
+   if(attr)for(const name of attr[1].split(/\s+/))if(/^(ink-(red|white|black)|hl-(green|yellow|rose))$/.test(name))classes.push(name);
+   const style=token.match(/\bstyle=["']([^"']*)["']/i);
+   if(style)for(const rule of style[1].split(';')){
+    const colon=rule.indexOf(':'),property=rule.slice(0,colon).trim().toLowerCase(),name=colorName(rule.slice(colon+1));
+    if(property==='color'&&['red','white','black'].includes(name)){for(let i=classes.length-1;i>=0;i--)if(classes[i].startsWith('ink-'))classes.splice(i,1);classes.push('ink-'+name);}
+    if(property==='background-color'&&(['green','yellow','rose'].includes(name)||['transparent','rgba(0, 0, 0, 0)'].includes(rule.slice(colon+1).trim().toLowerCase()))){for(let i=classes.length-1;i>=0;i--)if(classes[i].startsWith('hl-'))classes.splice(i,1);if(name)classes.push('hl-'+name);}
+   }
+   const font=token.match(/\bcolor=["']([^"']*)["']/i),name=font&&colorName(font[1]);
+   if(['red','white','black'].includes(name))classes.push('ink-'+name);
+   return '<span'+(classes.length?' class="'+[...new Set(classes)].join(' ')+'"':'')+'>';
+  }
+  return token==='<'?'&lt;':token==='>'?'&gt;':'';
  });
 }
 function termsPage(html,number){
  const page=document.createElement('article');page.className='book-page terms-page';page.dataset.density='soft';
  const content=element(page,'div','','book-content'),header=element(content,'header');
  element(header,'i',"The Grand's");
- element(content,'h2','เงื่อนไข');
+ element(content,'h2','เงื่อนไขการสั่งซื้อ');
  const copy=element(content,'div','','terms-copy');copy.innerHTML=cleanTermsHTML(html);copy.tabIndex=0;copy.setAttribute('aria-label','เงื่อนไข หน้า '+number);
  for(const event of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click'])copy.addEventListener(event,e=>e.stopPropagation());
  element(content,'footer',String(number));return page;
