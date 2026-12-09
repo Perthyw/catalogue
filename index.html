@@ -407,7 +407,7 @@ function clearLeftCornerPreview(){desktopBook.classList.remove('left-corner-prev
 desktopBook.addEventListener('pointermove',event=>{
  if(event.pointerType!=='mouse'||window.innerWidth<=650||!pageFlip||turning){clearLeftCornerPreview();return}
  const index=pageFlip.getCurrentPageIndex();
- const left=desktopBook.querySelector('.book-page.--left');
+ const left=pageNodes[index];
  if(index===0||index>2||!left){clearLeftCornerPreview();return}
  const rect=left.getBoundingClientRect(),edge=Math.min(80,rect.width*.2,rect.height*.2);
  const nearLeft=event.clientX>=rect.left&&event.clientX<=rect.left+edge;
