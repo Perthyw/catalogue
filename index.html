@@ -94,27 +94,77 @@ main{height:100dvh;min-height:100dvh;padding:20px 56px 68px;justify-content:cent
 #photoClose:focus,#photoClose:focus-visible,.row img.menu-photo:focus,.row img.menu-photo:focus-visible{outline:0!important;box-shadow:none!important}
 #photoClose,.row img.menu-photo{-webkit-tap-highlight-color:transparent}
 @media(any-pointer:fine){#photoClose:focus-visible,.row img.menu-photo:focus-visible{outline:2px solid #781328!important;outline-offset:3px}}
-.terms-copy{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;line-height:1.85;font-size:clamp(14px,1.25vw,18px);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;touch-action:pan-y}.terms-copy p,.terms-copy div{margin:0 0 .7em}.terms-copy mark{background:#ffe7a0;color:inherit}.terms-copy:focus{outline:none}.terms-page .book-content{overflow:hidden}@media(max-width:650px){.terms-copy{font-size:16px}}.ink-red{color:#80162a}.ink-white{color:#fff}.ink-black{color:#000}.hl-green{background-color:#bce8b5}.hl-yellow{background-color:#ffe7a0}.hl-rose{background-color:#f4a6a6}.terms-page h2{text-align:center}.book-page .row{position:relative;overflow:visible}.book-page .row.details-open{z-index:8}.menu-photo-wrap{display:block;position:relative;align-self:stretch;flex:0 0 26%;min-width:0;min-height:0;max-width:26%}.book-page .row .menu-photo-wrap>img:not(.recommended-badge){width:100%;height:100%;max-height:100%;object-fit:contain;aspect-ratio:4/3}.book-page .row .menu-photo-wrap>.recommended-badge{position:absolute;left:-3px;top:0;width:clamp(25px,3.5vw,42px);height:auto;max-height:none;aspect-ratio:1;object-fit:contain;background:transparent;mix-blend-mode:normal;pointer-events:none;z-index:2}.menu-extra{font-size:12px;line-height:1.5;margin-top:3px}.menu-extra summary{color:#80162a;cursor:pointer;width:fit-content;min-height:24px;padding:2px 0}.menu-extra-copy{position:absolute;z-index:10;left:0;right:0;top:100%;max-height:min(140px,22vh);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:12px;background:#fffaf0;border:1px solid #cbb5a1;border-radius:5px;box-shadow:0 5px 15px #50232e26;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;color:#4f292c;user-select:text}.row:nth-last-of-type(-n+2) .menu-extra-copy{top:auto;bottom:100%}.menu-extra-copy:focus-visible{outline:2px solid #80162a;outline-offset:-2px}@media(max-width:650px){.menu-photo-wrap{flex-basis:24%;max-width:24%}.menu-extra{font-size:12px}.book-page .row .menu-photo-wrap>.recommended-badge{width:30px}}</style><main><div class="book-stage"><div id="book"></div></div><div class="controls"><button id="prev" disabled aria-label="ก่อนหน้า"><span aria-hidden="true">‹</span></button><button id="closeBook">close</button><button id="next" aria-label="ถัดไป"><span aria-hidden="true">›</span></button></div><p id="status" role="status" hidden></p></main><dialog id="photoViewer" aria-label="ดูรูปอาหาร"><button id="photoClose" aria-label="ปิดรูป">×</button><div id="photoCanvas"><img id="photoLarge" alt="" draggable="false"></div></dialog><script src="/page-flip.browser.js"></script><script>
+.terms-copy{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;line-height:1.85;font-size:clamp(14px,1.25vw,18px);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;touch-action:pan-y}.terms-copy p,.terms-copy div{margin:0 0 .7em}.terms-copy mark{background:#ffe7a0;color:inherit}.terms-copy:focus{outline:none}.terms-page .book-content{overflow:hidden}@media(max-width:650px){.terms-copy{font-size:16px}}.ink-red{color:#80162a}.ink-white{color:#fff}.ink-black{color:#000}.hl-green{background-color:#bce8b5}.hl-yellow{background-color:#ffe7a0}.hl-rose{background-color:#f4a6a6}.terms-page h2{text-align:center}.book-page .row{position:relative;overflow:visible}.book-page .row.details-open{z-index:8}.menu-photo-wrap{display:block;position:relative;align-self:stretch;flex:0 0 26%;min-width:0;min-height:0;max-width:26%}.book-page .row .menu-photo-wrap>img:not(.recommended-badge){width:100%;height:100%;max-height:100%;object-fit:contain;aspect-ratio:4/3}.book-page .row .menu-photo-wrap>.recommended-badge{position:absolute;left:-3px;top:0;width:clamp(25px,3.5vw,42px);height:auto;max-height:none;aspect-ratio:1;object-fit:contain;background:transparent;mix-blend-mode:normal;pointer-events:none;z-index:2}.menu-extra{font-size:12px;line-height:1.5;margin-top:3px}.menu-extra summary{color:#80162a;cursor:pointer;width:fit-content;min-height:24px;padding:2px 0}.menu-extra-copy{position:absolute;z-index:10;left:0;right:0;top:100%;max-height:min(140px,22vh);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:12px;background:#fffaf0;border:1px solid #cbb5a1;border-radius:5px;box-shadow:0 5px 15px #50232e26;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;color:#4f292c;user-select:text}.row:nth-last-of-type(-n+2) .menu-extra-copy{top:auto;bottom:100%}.menu-extra-copy:focus-visible{outline:2px solid #80162a;outline-offset:-2px}@media(max-width:650px){.menu-photo-wrap{flex-basis:24%;max-width:24%}.menu-extra{font-size:12px}.book-page .row .menu-photo-wrap>.recommended-badge{width:30px}}
+#photoViewer{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:20px;background:transparent;overflow:hidden;touch-action:manipulation}
+#photoViewer[open]{display:flex;align-items:center;justify-content:center}#photoViewer::backdrop{background:#231b1b88}
+.product-card{position:relative;box-sizing:border-box;width:min(620px,100%);max-height:min(86dvh,850px);overflow:auto;overscroll-behavior:contain;background:#fffaf0;color:#4f292c;border-radius:10px;padding:30px 26px 24px;box-shadow:0 12px 45px #24161c38;touch-action:pan-y}
+#photoCanvas{position:static;inset:auto;display:flex;align-items:center;justify-content:center;overflow:visible;cursor:default;touch-action:pan-y}
+#photoLarge{display:block;width:auto;height:auto;max-width:100%;max-height:min(34dvh,300px);object-fit:contain;transform:none;pointer-events:auto;touch-action:manipulation}
+#photoClose{position:absolute;inset:5px 5px auto auto;min-width:44px;min-height:44px;padding:4px;border:0;background:transparent;color:#781328;font:32px/1 Arial;text-shadow:none;box-shadow:none;z-index:4}
+.product-copy h2{text-align:center;font:normal clamp(22px,3vw,30px) Georgia,Tahoma;margin:18px 0 14px;color:#781328}
+.product-sizes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0}
+.product-sizes button{font:14px Tahoma,sans-serif;padding:10px 13px;min-height:44px;border:1px solid #80162a;background:transparent;border-radius:6px;color:#80162a;touch-action:manipulation}
+.product-sizes button[aria-pressed=true]{background:#80162a;color:#fff}.product-sizes button:focus-visible{outline:2px solid #80162a;outline-offset:3px}
+.product-price{text-align:center;color:#781328;margin:14px 0}.product-price .price-number{font-size:32px;font-weight:700}.product-price .price-unit{font-size:17px;font-weight:400}
+.product-weight{text-align:center;color:#745d50;font-size:14px;margin:8px 0}
+.product-description{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;font-size:15px;margin:18px 0}
+#productFruitSection{margin:18px 0;border-top:1px solid #ddcdbc;padding-top:12px}#productFruitHeading{font-size:16px;color:#781328;margin:0 0 10px}
+.fruit-options{display:flex;flex-wrap:wrap;gap:7px}.fruit-choice{border:1px solid #d8c7b3;border-radius:16px;padding:5px 10px;font-size:13px}
+.product-fruit-note{font-size:13px;color:#745d50;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.book-page .row{overflow:hidden;z-index:auto}.book-page .row .menu-row-copy{min-width:0;flex:1}
+.book-page .row .menu-price{flex:0 0 auto;max-width:30%;text-align:right;white-space:normal;color:#781328}
+.book-page .row .menu-price .price-number{font-size:clamp(18px,1.7vw,24px);font-weight:700;line-height:1.15}
+.book-page .row .menu-price .price-unit{font-size:12px;font-weight:400}.price-pending{font-size:12px;font-weight:400}
+.menu-name{display:block;overflow-wrap:anywhere}.size-name{margin-top:2px;color:#781328}
+.size-hint,.fruit-hint{font-size:11px;line-height:1.35;color:#745d50;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.product-detail-trigger{display:block;min-height:24px;margin:1px 0 0;padding:1px 0;border:0;border-radius:0;background:transparent;color:#80162a;font-size:11px;line-height:1.4;text-align:left}
+.book-page .row .menu-photo-wrap>.recommended-badge{width:clamp(38px,5vw,58px);height:auto;aspect-ratio:auto;left:0;top:0}
+@media(max-width:650px){#photoViewer{padding:14px}.product-card{padding:28px 18px 20px;width:min(520px,100%);max-height:86dvh}#photoLarge{max-height:29dvh}.product-copy h2{font-size:23px}.product-sizes button{font-size:13px}.book-page .row .menu-price .price-number{font-size:20px}.book-page .row .menu-photo-wrap>.recommended-badge{width:43px}}
+@media(max-height:520px){#photoLarge{max-height:28dvh}.product-card{max-height:90dvh}}
+</style><main><div class="book-stage"><div id="book"></div></div><div class="controls"><button id="prev" disabled aria-label="ก่อนหน้า"><span aria-hidden="true">‹</span></button><button id="closeBook">close</button><button id="next" aria-label="ถัดไป"><span aria-hidden="true">›</span></button></div><p id="status" role="status" hidden></p></main><dialog id="photoViewer" aria-labelledby="productTitle"><div class="product-card"><button id="photoClose" aria-label="ปิดรายละเอียด">×</button><div id="photoCanvas"><img id="photoLarge" alt="" draggable="false"></div><div class="product-copy"><h2 id="productTitle"></h2><div id="productSizes" class="product-sizes" role="group" aria-label="เลือกขนาด"></div><div id="productPrice" class="product-price"></div><p id="productWeight" class="product-weight" hidden></p><p id="productDescription" class="product-description" hidden></p><section id="productFruitSection" hidden><h3 id="productFruitHeading"></h3><div id="productFruits" class="fruit-options"></div></section><p id="productFruitNote" class="product-fruit-note" hidden></p></div></div></dialog><script src="/page-flip.browser.js"></script><script>
 
-const photoViewer=document.getElementById('photoViewer');
-const photoLarge=document.getElementById('photoLarge');
+const photoViewer=document.getElementById('photoViewer'),photoLarge=document.getElementById('photoLarge');
 let photoOpener=null;
-function openPhoto(photo){
- photoOpener=photo;
- photoLarge.src=photo.currentSrc||photo.src;
- photoLarge.alt=photo.alt;
- photoViewer.showModal();
+function hasValue(value){return value!==undefined&&value!==null&&String(value).trim()!==''}
+function menuVariants(item){return item.productId?items.filter(other=>other.productId===item.productId&&other.category===item.category&&other.active!==false):[item]}
+function formatMenuPrice(value){return hasValue(value)&&Number.isFinite(Number(value))?new Intl.NumberFormat('th-TH',{maximumFractionDigits:2}).format(Number(value)):''}
+function paintPrice(container,value){
+ container.replaceChildren();const amount=formatMenuPrice(value);
+ container.classList.toggle('price-pending',!amount);
+ if(!amount){container.textContent='รอยืนยันราคา';return}
+ element(container,'strong',amount,'price-number');element(container,'span',' บาท','price-unit');
+}
+function fruitChoices(value){return String(value||'').split(/[\n,;]+/).map(s=>s.trim()).filter(Boolean)}
+function showProduct(item,focusSize=false){
+ photoLarge.src=item.image||'/placeholder.webp';photoLarge.alt=item.name+(item.size?' · '+item.size:'');
+ photoLarge.onerror=()=>{photoLarge.onerror=null;photoLarge.src='/placeholder.webp'};
+ productTitle.textContent=item.name;paintPrice(productPrice,item.price);
+ const variants=menuVariants(item);productSizes.replaceChildren();productSizes.hidden=variants.length===1&&!item.size;
+ variants.forEach(variant=>{
+  const button=element(productSizes,'button');button.type='button';button.className='size-choice';button.setAttribute('aria-pressed',String(variant===item));
+  button.textContent=(variant.size||'ขนาดเดียว')+(formatMenuPrice(variant.price)?' · '+formatMenuPrice(variant.price)+' ฿':'');
+  button.onclick=()=>showProduct(variant,true);
+  if(variant===item&&focusSize&&window.matchMedia('(any-pointer:fine)').matches)requestAnimationFrame(()=>button.focus({preventScroll:true}));
+ });
+ productWeight.hidden=!hasValue(item.weight);productWeight.textContent=hasValue(item.weight)?'น้ำหนัก '+item.weight+' กรัม':'';
+ productDescription.hidden=!String(item.description||'').trim();productDescription.textContent=item.description||'';
+ const fruits=fruitChoices(item.fruitOptions);
+ productFruitSection.hidden=!fruits.length&&!hasValue(item.fruitCount);
+ productFruitHeading.textContent=hasValue(item.fruitCount)?'เลือกผลไม้ได้ '+item.fruitCount+' ชนิด':'ผลไม้ที่เลือกได้';
+ productFruits.replaceChildren();fruits.forEach(name=>element(productFruits,'span',name,'fruit-choice'));
+ productFruitNote.hidden=!String(item.fruitNote||'').trim();productFruitNote.textContent=item.fruitNote||'';
+}
+function openProduct(item,opener){
+ photoOpener=opener;showProduct(item);if(!photoViewer.open)photoViewer.showModal();
  if(window.matchMedia('(any-pointer:coarse)').matches)document.activeElement?.blur();
 }
 document.getElementById('photoClose').onclick=()=>photoViewer.close();
-photoViewer.addEventListener('click',event=>{
- if(event.target===photoViewer||event.target.id==='photoCanvas')photoViewer.close();
-});
+photoViewer.addEventListener('click',event=>{if(event.target===photoViewer)photoViewer.close()});
 photoViewer.addEventListener('dblclick',event=>event.preventDefault());
 photoViewer.addEventListener('keydown',event=>event.stopPropagation());
 photoViewer.addEventListener('close',()=>{
  photoLarge.removeAttribute('src');
- if(!window.matchMedia('(any-pointer:coarse)').matches)photoOpener?.focus({preventScroll:true});
+ if(!window.matchMedia('(any-pointer:coarse)').matches&&photoOpener?.isConnected)photoOpener.focus({preventScroll:true});
  else document.activeElement?.blur();
 });
 let pageNodes=[],pageFlip,items=[],groups=[],terms=['',''],category='ทุกหมวด',signature='',turning=false;
@@ -161,25 +211,28 @@ function menuPage(group,rows,number){
  for(const event of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click'])select.addEventListener(event,e=>e.stopPropagation());
  select.onchange=()=>{category=select.value;build(false);pageFlip.turnToPage(3);controls()};
  element(content,'h2',group);
- rows.forEach(item=>{const row=element(content,'div','','row'),photoWrap=element(row,'span','','menu-photo-wrap'),photo=element(photoWrap,'img');photo.src=item.image||'/placeholder.webp';photo.classList.toggle('menu-photo',Boolean(item.image));if(item.image){photo.tabIndex=0;photo.setAttribute('role','button');photo.setAttribute('aria-label','ดูรูป '+item.name);photo.onclick=e=>{e.stopPropagation();if(!turning)openPhoto(photo)};photo.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();openPhoto(photo)}}}if(item.recommended===true){const badge=element(photoWrap,'img','','recommended-badge');badge.src='/recommended.png';badge.alt='เมนูแนะนำ';badge.draggable=false;}
- photo.alt=item.image?item.name:'ภาพอาหารรอเพิ่ม';photo.onerror=()=>{photo.onerror=null;photo.classList.remove('menu-photo');photo.src='/placeholder.webp'};const detail=element(row,'div');element(detail,'strong',item.name);element(detail,'div','น้ำหนัก '+(item.weight?item.weight+' กรัม':'รอยืนยัน'),'meta');element(row,'div',item.price?item.price+' บาท':'รอยืนยันราคา','menu-price');if(item.sample)element(detail,'div','ภาพจำลอง','note');
- if(typeof item.description==='string'&&item.description.trim()){
-  const extra=element(detail,'details','','menu-extra');
-  const summary=element(extra,'summary','รายละเอียด');
-  summary.setAttribute('aria-label','รายละเอียด '+item.name);
-  const copy=element(extra,'div',item.description,'menu-extra-copy');
-  copy.tabIndex=0;
-  for(const event of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click'])extra.addEventListener(event,e=>e.stopPropagation());
-  extra.addEventListener('toggle',()=>{
-   row.classList.toggle('details-open',extra.open);
-   if(extra.open)document.querySelectorAll('.menu-extra[open]').forEach(other=>{if(other!==extra)other.open=false});
-  });
-  extra.addEventListener('keydown',event=>{event.stopPropagation();if(event.key==='Escape'){extra.open=false;summary.focus();event.stopPropagation()}});
- }});
+ rows.forEach(item=>{
+ const row=element(content,'div','','row'),wrap=element(row,'span','','menu-photo-wrap'),photo=element(wrap,'img','','menu-photo');
+ photo.src=item.image||'/placeholder.webp';photo.alt=item.name+(item.size?' · '+item.size:'');photo.tabIndex=0;photo.setAttribute('role','button');
+ const variants=menuVariants(item),hasDetails=variants.length>1||hasValue(item.size)||String(item.description||'').trim()||hasValue(item.fruitCount)||String(item.fruitOptions||'').trim()||String(item.fruitNote||'').trim();
+ photo.setAttribute('aria-label',(hasDetails?'ดูรายละเอียด ':'ดูรูป ')+photo.alt);
+ photo.onclick=e=>{e.stopPropagation();if(!turning)openProduct(item,photo)};
+ photo.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(!turning)openProduct(item,photo)}};
+ photo.onerror=()=>{photo.onerror=null;photo.src='/placeholder.webp'};
+ if(item.recommended===true){const badge=element(wrap,'img','','recommended-badge');badge.src='/recommended-stars.svg';badge.alt='เมนูแนะนำ';badge.draggable=false}
+ const detail=element(row,'div','','menu-row-copy');element(detail,'strong',item.name,'menu-name');
+ if(item.size)element(detail,'div',item.size,'meta size-name');else if(hasValue(item.weight))element(detail,'div','น้ำหนัก '+item.weight+' กรัม','meta');
+ if(variants.length>1){const hint=element(detail,'div','มี '+variants.length+' ขนาด: '+variants.map(v=>v.size).filter(Boolean).join(' / '),'size-hint');hint.title=hint.textContent}
+ if(hasValue(item.fruitCount))element(detail,'div','เลือกผลไม้ได้ '+item.fruitCount+' ชนิด','fruit-hint');
+ const trigger=element(detail,'button',hasDetails?'ดูรายละเอียด ›':'ดูรูป ›','product-detail-trigger');trigger.type='button';trigger.setAttribute('aria-label',(hasDetails?'ดูรายละเอียด ':'ดูรูป ')+photo.alt);
+ trigger.onclick=e=>{e.stopPropagation();if(!turning)openProduct(item,trigger)};
+ for(const event of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend'])trigger.addEventListener(event,e=>e.stopPropagation());
+ paintPrice(element(row,'div','','menu-price'),item.price);
+ });
  if(!rows.length)element(content,'p','ยังไม่มีเมนูในหมวดนี้');
  element(content,'footer',String(number));return page;
 }
-document.addEventListener('click',()=>document.querySelectorAll('.menu-extra[open]').forEach(extra=>{extra.open=false}));
+
 let paperFrame=0,paperTrackUntil=0;
 function trackPaperStack(){
  paperFrame=0;

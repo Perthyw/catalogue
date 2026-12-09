@@ -24,8 +24,27 @@ function cleanTermsHTML(value){
 }
 const json=(data,status=200,headers={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store',...headers}});
 const initialGroups=['อาหารกล่อง','อาหารเพื่อสุขภาพ','สลัด','ขนมไทย','เบเกอรี่','แซนวิช','ผลไม้','ชุดเบรก','เค้กผลไม้','ผลไม้อบแห้ง/ขนมทานเล่น'];
+function validOptionalText(value,max){return value===undefined||(typeof value==='string'&&value.length<=max)}
 function validate(data){
- return (data?.terms===undefined||(Array.isArray(data.terms)&&data.terms.length===2&&data.terms.every(t=>typeof t==='string'&&t.length<=12000)))&&Number.isSafeInteger(data?.revision)&&data.revision>=0&&Array.isArray(data.groups)&&data.groups.length<=100&&data.groups.every(g=>typeof g==='string'&&g.trim()&&g.length<=120)&&new Set(data.groups).size===data.groups.length&&Array.isArray(data.items)&&data.items.length<=300&&data.items.every(i=>i&&(i.description===undefined||(typeof i.description==='string'&&i.description.length<=1500))&&(i.recommended===undefined||typeof i.recommended==='boolean')&&typeof i.name==='string'&&i.name.trim()&&i.name.length<=200&&data.groups.includes(i.category)&&JSON.stringify(i).length<1500000&&(i.image==null||i.image===''||typeof i.image==='string'&&/^(\/img\/[1-4]\.webp$|data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$)/.test(i.image)));
+ if(!(data?.terms===undefined||(Array.isArray(data.terms)&&data.terms.length===2&&data.terms.every(t=>typeof t==='string'&&t.length<=12000))))return false;
+ if(!Number.isSafeInteger(data?.revision)||data.revision<0||!Array.isArray(data.groups)||data.groups.length>100||!data.groups.every(g=>typeof g==='string'&&g.trim()&&g.length<=120)||new Set(data.groups).size!==data.groups.length||!Array.isArray(data.items)||data.items.length>300)return false;
+ const products=new Map(),ids=new Set();
+ for(const i of data.items){
+  if(!i||typeof i.name!=='string'||!i.name.trim()||i.name.length>200||!data.groups.includes(i.category)||JSON.stringify(i).length>=1500000)return false;
+  if(!validOptionalText(i.description,1500)||!validOptionalText(i.size,80)||!validOptionalText(i.fruitOptions,1500)||!validOptionalText(i.fruitNote,500)||(i.recommended!==undefined&&typeof i.recommended!=='boolean'))return false;
+  if(i.fruitCount!==undefined&&i.fruitCount!==''&&!(typeof i.fruitCount==='number'||typeof i.fruitCount==='string'))return false;
+  if(i.fruitCount!==undefined&&i.fruitCount!==''&&(!Number.isInteger(Number(i.fruitCount))||Number(i.fruitCount)<1||Number(i.fruitCount)>50))return false;
+  if(!(i.image==null||i.image===''||typeof i.image==='string'&&/^(\/img\/[1-4]\.webp$|data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$)/.test(i.image)))return false;
+  if(i.productId!==undefined||i.variantId!==undefined){
+   if(typeof i.productId!=='string'||typeof i.variantId!=='string'||!/^[-A-Za-z0-9_]{1,80}$/.test(i.productId)||!/^[-A-Za-z0-9_]{1,80}$/.test(i.variantId)||ids.has(i.variantId))return false;
+   ids.add(i.variantId);if(!products.has(i.productId))products.set(i.productId,[]);products.get(i.productId).push(i);
+  }
+ }
+ for(const variants of products.values()){
+  if(variants.length>30||variants.some(v=>v.name!==variants[0].name||v.category!==variants[0].category))return false;
+  if(variants.length>1){const sizes=variants.map(v=>(v.size||'').trim().toLocaleLowerCase());if(sizes.some(size=>!size)||new Set(sizes).size!==sizes.length)return false}
+ }
+ return true;
 }
 export default {
  async fetch(request,env){
