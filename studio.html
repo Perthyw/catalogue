@@ -22,7 +22,7 @@ li button.edit-action svg,li button.delete svg{display:block;width:20px;height:2
 .remove-variant{background:transparent;color:#80162a;border:1px solid #cbb5a1;font-size:13px}button:disabled{opacity:.45;cursor:default}#addVariant{min-height:44px}#variantError{color:#b22222;line-height:1.6}
 .menu-save-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}.menu-save-actions button{min-height:44px}.studio-menu-label{min-width:0;overflow-wrap:anywhere}.studio-menu-label small{display:block;font-size:12px;color:#796557;line-height:1.6;margin-top:4px}
 @media(max-width:480px){#settings form{padding:16px}.variant-editor-body{padding:12px}.variant-grid{gap:0 10px}.menu-group summary{font-size:15px}.menu-group summary span{font-size:11px}}
-</style><h1>The Grand's Studio</h1><p><a href="/" target="_blank">เปิดแคตตาล็อกลูกค้า</a></p><form id="loginForm"><label for="editorPassword">รหัสสำหรับผู้ดูแล</label><div class="password-field"><input type="password" id="editorPassword" autocomplete="current-password" required><button type="button" id="showPassword" aria-label="แสดงรหัส" aria-pressed="false" title="แสดงรหัส"><svg viewBox="0 0 28 24" width="27" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="eye-open"><path d="M2 13Q14 1 26 13Q14 25 2 13Z"/><circle cx="14" cy="13" r="5"/><circle cx="14" cy="13" r="2" fill="currentColor" stroke="none"/><path d="M6 4 5 2M14 3V1M22 4 23 2"/></g><g class="eye-closed"><path d="M3 7Q14 20 25 7M4 9 1 12M8 13 6 17M14 15V20M20 13 22 17M24 9 27 12"/></g></svg></button></div><button>เข้าสู่ Studio</button><span role="status" id="loginStatus"></span></form><div id="workspace" hidden><button id="addMenu">เพิ่มเมนู</button><dialog id="settings" aria-labelledby="heading"><form id="form"><h2 id="heading">เพิ่มเมนู</h2><label for="dish">ชื่อเมนูหลัก</label><input id="dish" required maxlength="200"><label for="category">หมวดอาหาร</label><input id="category" list="cats" required maxlength="120"><datalist id="cats"></datalist><p class="variant-help">เพิ่มขนาดภายในเมนูนี้ได้ เช่น S, M, L, 1 ปอนด์ หรือเซ็ต 8 ถ้วย แต่ละขนาดจะแสดงแยกแถวในสมุด และสลับดูได้ในหน้ารายละเอียด</p><div id="variantList"></div><button type="button" id="addVariant">＋ เพิ่มขนาด / ตัวเลือก</button><p id="variantError" role="status"></p><div class="menu-save-actions"><button id="menuSave">บันทึกเมนู</button><button type="button" id="cancel">ยกเลิก</button></div></form></dialog><dialog id="categorySettings"><form id="categoryForm"><h2>แก้ไขหมวดอาหาร</h2><label for="categoryName">ชื่อหมวด</label><input id="categoryName" required><p id="categoryError" role="status"></p><button>บันทึก</button><button type="button" id="cancelCategory">ยกเลิก</button></form></dialog><section id="termsSection"><h2>เงื่อนไขการสั่งซื้อ</h2><p>เลือกข้อความในหน้าซ้ายหรือขวา แล้วใช้แถบเครื่องมือด้านบนเพื่อจัดรูปแบบ</p><div class="terms-toolbar shared-toolbar" role="toolbar" aria-label="จัดรูปแบบเงื่อนไข"><button type="button" id="termsBold" aria-label="ตัวหนา" aria-pressed="false" title="ตัวหนา">B</button><div class="color-tool"><button type="button" id="termsHighlight" aria-label="สีไฮไลต์" aria-expanded="false" aria-controls="highlightPalette" title="สีไฮไลต์"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="currentColor"><path d="m16 2 6 6-9 9-6-6L16 2Zm-10 10 5 5-3 3-4-1-1-3 3-4ZM2 21h8v2H2z"/></svg><span class="tool-color-line" id="highlightLine"></span></button><div id="highlightPalette" class="terms-palette" hidden role="group" aria-label="เลือกสีไฮไลต์"><button type="button" data-highlight="green" aria-label="ไฮไลต์สีเขียว" title="เขียว" style="--swatch:#bce8b5"></button><button type="button" data-highlight="yellow" aria-label="ไฮไลต์สีเหลือง" title="เหลือง" style="--swatch:#ffe7a0"></button><button type="button" data-highlight="rose" aria-label="ไฮไลต์สีแดง" title="แดง" style="--swatch:#f4a6a6"></button><button type="button" data-highlight="none" aria-label="ลบไฮไลต์" title="ลบไฮไลต์">×</button></div></div><div class="color-tool"><button type="button" id="termsInk" aria-label="สีตัวอักษร" aria-expanded="false" aria-controls="inkPalette" title="สีตัวอักษร"><span aria-hidden="true">A</span><span class="tool-color-line" id="inkLine"></span></button><div id="inkPalette" class="terms-palette" hidden role="group" aria-label="เลือกสีตัวอักษร"><button type="button" data-ink="red" aria-label="ตัวอักษรสีแดง" title="แดง" style="--swatch:#80162a"></button><button type="button" data-ink="white" aria-label="ตัวอักษรสีขาว" title="ขาว" style="--swatch:#ffffff"></button><button type="button" data-ink="black" aria-label="ตัวอักษรสีดำ" title="ดำ" style="--swatch:#000000"></button></div></div></div><div class="terms-side"><h3>หน้าซ้าย</h3><div id="termsEditor0" class="terms-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="เงื่อนไขหน้าซ้าย" data-placeholder="เขียนเงื่อนไขหน้าซ้ายที่นี่"></div></div><div class="terms-side"><h3>หน้าขวา</h3><div id="termsEditor1" class="terms-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="เงื่อนไขหน้าขวา" data-placeholder="เขียนเงื่อนไขหน้าขวาที่นี่"></div></div><button id="saveTerms" type="button">บันทึกเงื่อนไข</button><p id="termsStatus" role="status"></p></section><section><h2>เมนูในเล่ม</h2><ol id="list"></ol><span role="status" id="msg"></span></section><section><h2>หมวดอาหาร</h2><ol id="groupsList"></ol><input id="newCategory" placeholder="ชื่อหมวดใหม่"><button id="addGroup">เพิ่มหมวด</button></section>
+</style><h1>The Grand's Studio</h1><p><a href="/" target="_blank">เปิดแคตตาล็อกลูกค้า</a></p><form id="loginForm"><label for="editorPassword">รหัสสำหรับผู้ดูแล</label><div class="password-field"><input type="password" id="editorPassword" autocomplete="current-password" required><button type="button" id="showPassword" aria-label="แสดงรหัส" aria-pressed="false" title="แสดงรหัส"><svg viewBox="0 0 28 24" width="27" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="eye-open"><path d="M2 13Q14 1 26 13Q14 25 2 13Z"/><circle cx="14" cy="13" r="5"/><circle cx="14" cy="13" r="2" fill="currentColor" stroke="none"/><path d="M6 4 5 2M14 3V1M22 4 23 2"/></g><g class="eye-closed"><path d="M3 7Q14 20 25 7M4 9 1 12M8 13 6 17M14 15V20M20 13 22 17M24 9 27 12"/></g></svg></button></div><button>เข้าสู่ Studio</button><span role="status" id="loginStatus"></span></form><div id="workspace" hidden><button id="addMenu">เพิ่มเมนู</button><dialog id="settings" aria-labelledby="heading"><form id="form"><h2 id="heading">เพิ่มเมนู</h2><label for="dish">ชื่อเมนูหลัก</label><input id="dish" required maxlength="200"><label for="category">หมวดอาหาร</label><input id="category" list="cats" required maxlength="120"><datalist id="cats"></datalist><p class="variant-help">เพิ่มขนาดภายในเมนูนี้ได้ เช่น S, M, L, 1 ปอนด์ หรือเซ็ต 8 ถ้วย แต่ละขนาดจะแสดงแยกแถวในสมุด และสลับดูได้ในหน้ารายละเอียด</p><div id="variantList"></div><button type="button" id="addVariant">＋ เพิ่มขนาด / ตัวเลือก</button><p id="variantError" role="status"></p><div class="menu-save-actions"><button id="menuSave">บันทึกเมนู</button><button type="button" id="cancel">ยกเลิก</button></div></form></dialog><dialog id="categorySettings"><form id="categoryForm"><h2>แก้ไขหมวดอาหาร</h2><label for="categoryName">ชื่อหมวด</label><input id="categoryName" required><p id="categoryError" role="status"></p><button>บันทึก</button><button type="button" id="cancelCategory">ยกเลิก</button></form></dialog><section><h2>เมนูในเล่ม</h2><ol id="list"></ol><span role="status" id="msg"></span></section><section><h2>หมวดอาหาร</h2><ol id="groupsList"></ol><input id="newCategory" placeholder="ชื่อหมวดใหม่"><button id="addGroup">เพิ่มหมวด</button></section>
 </div><script src="/sortable.min.js"></script><script>
 document.body.classList.add('signed-out');showPassword.onclick=()=>{const visible=editorPassword.type==='password';editorPassword.type=visible?'text':'password';showPassword.setAttribute('aria-pressed',String(visible));showPassword.setAttribute('aria-label',visible?'ซ่อนรหัส':'แสดงรหัส');showPassword.title=visible?'ซ่อนรหัส':'แสดงรหัส'};let terms=['',''],items=[],groups=[],editing=-1,revision=0,key=sessionStorage.grandsKey||location.hash.slice(1);if(location.hash){key=location.hash.slice(1);history.replaceState(null,'',location.pathname)}
 
@@ -43,7 +43,7 @@ async function loadBook(){
  const r=await fetch('/api/catalog',{headers:{Authorization:'Bearer '+key}});
  if(!r.ok){sessionStorage.removeItem('grandsKey');key='';loginForm.hidden=false;workspace.hidden=true;document.body.classList.add('signed-out');loginStatus.textContent=r.status===403?'รหัสไม่ถูกต้อง กรุณาลองอีกครั้ง':'โหลดข้อมูลไม่ได้ กรุณาลองอีกครั้ง';return}
  const d=await r.json();if(!Array.isArray(d.items)||!Array.isArray(d.groups))throw Error();
- sessionStorage.grandsKey=key;items=d.items;groups=d.groups;revision=d.revision;terms=Array.isArray(d.terms)?d.terms.map(cleanTermsHTML):['',''];renderTerms();rememberSavedImages();draw();addMenu.disabled=addGroup.disabled=false;loginForm.hidden=true;workspace.hidden=false;document.body.classList.remove('signed-out');editorPassword.value='';editorPassword.type='password';showPassword.setAttribute('aria-pressed','false');msg.textContent=menuCountText();
+ sessionStorage.grandsKey=key;items=d.items;groups=d.groups;revision=d.revision;terms=Array.isArray(d.terms)?d.terms.map(cleanTermsHTML):['',''];rememberSavedImages();draw();addMenu.disabled=addGroup.disabled=false;loginForm.hidden=true;workspace.hidden=false;document.body.classList.remove('signed-out');editorPassword.value='';editorPassword.type='password';showPassword.setAttribute('aria-pressed','false');msg.textContent=menuCountText();
  }catch{workspace.hidden=true;document.body.classList.add('signed-out');loginForm.hidden=false;loginStatus.textContent='เชื่อมต่อข้อมูลไม่ได้ กรุณาลองอีกครั้ง'}
 }
 loginForm.onsubmit=e=>{e.preventDefault();key=editorPassword.value.trim();loadBook()};
@@ -79,12 +79,10 @@ async function save(){
   if(!response.ok)throw Error(data.error||'บันทึกไม่สำเร็จ (HTTP '+response.status+')');
   if(!Number.isSafeInteger(data.revision))throw Error('เซิร์ฟเวอร์ไม่ได้ยืนยันการบันทึก กรุณาลองอีกครั้ง');
   revision=data.revision;
-  termsStatus.textContent='บันทึกเงื่อนไขแล้ว';
   rememberSavedImages();
   draw();
   msg.replaceChildren(document.createTextNode(menuCountText()));
  }catch(error){
-  termsStatus.textContent='ยังบันทึกไม่สำเร็จ กรุณากดบันทึกอีกครั้ง และอย่าเพิ่งรีเฟรช';
   draw();
   msg.replaceChildren(document.createTextNode('ยังยืนยันการบันทึกไม่ได้ รายการที่แก้ยังอยู่ในหน้านี้ กรุณาอย่ารีเฟรช '));
   const retry=document.createElement('button');
@@ -294,63 +292,5 @@ function cleanTermsHTML(value){
   return token==='<'?'&lt;':token==='>'?'&gt;':'';
  });
 }
-
-const termsEditors=[document.getElementById('termsEditor0'),document.getElementById('termsEditor1')];
-let termsRange=null;
-const inkColors={red:'#80162a',white:'#ffffff',black:'#000000'};
-const highlightColors={green:'#bce8b5',yellow:'#ffe7a0',rose:'#f4a6a6',none:'transparent'};
-function renderTerms(){termsRange=null;termsEditors.forEach((editor,i)=>{editor.innerHTML=cleanTermsHTML(terms[i])})}
-function captureTerms(){terms=termsEditors.map(editor=>cleanTermsHTML(editor.innerHTML));termsStatus.textContent='มีการแก้ไขที่ยังไม่ได้บันทึก'}
-function selectedTermsEditor(range){return termsEditors.find(editor=>editor.contains(range.startContainer)&&editor.contains(range.endContainer))}
-function updateTermsToolbar(){
- termsBold.setAttribute('aria-pressed',String(document.queryCommandState('bold')));
- const selection=window.getSelection();let node=selection.anchorNode;
- if(node?.nodeType!==1)node=node?.parentElement;
- inkLine.style.backgroundColor=node?getComputedStyle(node).color:'#000000';
- let background='transparent';
- while(node&&!termsEditors.includes(node)){
-  const color=getComputedStyle(node).backgroundColor;
-  if(color!=='transparent'&&color!=='rgba(0, 0, 0, 0)'){background=color;break}
-  node=node.parentElement;
- }
- highlightLine.style.backgroundColor=background;
-}
-document.addEventListener('selectionchange',()=>{
- const selection=window.getSelection();
- if(!selection.rangeCount)return;
- const range=selection.getRangeAt(0);
- if(!selectedTermsEditor(range))return;
- termsRange=range.cloneRange();updateTermsToolbar();
-});
-function applyTermsFormat(command,value){
- if(!termsRange||!selectedTermsEditor(termsRange)){termsStatus.textContent='แตะหรือเลือกข้อความในหน้าซ้ายหรือขวาก่อนค่ะ';return}
- const editor=selectedTermsEditor(termsRange),selection=window.getSelection();
- editor.focus({preventScroll:true});selection.removeAllRanges();selection.addRange(termsRange);
- document.execCommand('styleWithCSS',false,false);
- document.execCommand(command,false,value);
- if(selection.rangeCount)termsRange=selection.getRangeAt(0).cloneRange();
- captureTerms();updateTermsToolbar();
-}
-termsEditors.forEach(editor=>{
- editor.addEventListener('input',()=>{captureTerms();updateTermsToolbar()});
- editor.addEventListener('paste',event=>{event.preventDefault();document.execCommand('insertText',false,event.clipboardData.getData('text/plain'));captureTerms()});
- editor.addEventListener('drop',event=>event.preventDefault());
-});
-document.querySelectorAll('.shared-toolbar button').forEach(button=>{
- button.addEventListener('pointerdown',event=>event.preventDefault());
- button.addEventListener('mousedown',event=>event.preventDefault());
-});
-function closeTermsPalettes(){highlightPalette.hidden=inkPalette.hidden=true;termsHighlight.setAttribute('aria-expanded','false');termsInk.setAttribute('aria-expanded','false')}
-function toggleTermsPalette(palette,button){
- const opening=palette.hidden;closeTermsPalettes();palette.hidden=!opening;button.setAttribute('aria-expanded',String(opening));
-}
-termsBold.onclick=()=>{closeTermsPalettes();applyTermsFormat('bold')};
-termsHighlight.onclick=()=>toggleTermsPalette(highlightPalette,termsHighlight);
-termsInk.onclick=()=>toggleTermsPalette(inkPalette,termsInk);
-document.querySelectorAll('[data-highlight]').forEach(button=>{button.onclick=()=>{applyTermsFormat('hiliteColor',highlightColors[button.dataset.highlight]);closeTermsPalettes()}});
-document.querySelectorAll('[data-ink]').forEach(button=>{button.onclick=()=>{applyTermsFormat('foreColor',inkColors[button.dataset.ink]);closeTermsPalettes()}});
-document.addEventListener('click',event=>{if(!event.target.closest('.shared-toolbar'))closeTermsPalettes()});
-document.querySelector('.shared-toolbar').addEventListener('keydown',event=>{if(event.key==='Escape'){closeTermsPalettes();event.stopPropagation()}});
-saveTerms.onclick=()=>{captureTerms();save()};
 
 addMenu.disabled=addGroup.disabled=true;loadBook();</script></html>

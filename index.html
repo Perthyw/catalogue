@@ -223,7 +223,7 @@ function menuPage(group,rows,number){
  const select=element(header,'select');select.setAttribute('aria-label','เลือกหมวดอาหาร');
  ['ทุกหมวด',...groups].forEach(g=>select.add(new Option(g,g)));select.value=category;
  for(const event of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click'])select.addEventListener(event,e=>e.stopPropagation());
- select.onchange=()=>{category=select.value;build(false);pageFlip.turnToPage(3);controls()};
+ select.onchange=()=>{category=select.value;build(false);pageFlip.turnToPage(1);controls()};
  element(content,'h2',group);
  rows.forEach(item=>{
  const row=element(content,'div','','row'),wrap=element(row,'span','','menu-photo-wrap'),photo=element(wrap,'img','','menu-photo');
@@ -266,14 +266,14 @@ function build(keep){
  const pages=[],cover=document.createElement('article');cover.className='book-page book-cover';cover.dataset.density='soft';
  const image=element(cover,'img');image.src='/cover.webp';image.alt="The Grand's Catalogue";const silver=element(cover,'span','','cover-cutlery');silver.setAttribute('aria-hidden','true');element(cover,'div','BREAKFAST AND LUNCH','cover-subtitle');pages.push(cover);
  let n=1;
- pages.push(termsPage(terms[0],n++),termsPage(terms[1],n++));
+
  for(const group of (category==='ทุกหมวด'?groups:[category])){
  const rows=items.filter(i=>i.category===group&&i.active!==false);
  if(!rows.length){if(category!=='ทุกหมวด')pages.push(menuPage(group,[],n++));continue}
  for(let i=0;i<rows.length;i+=5)pages.push(menuPage(group,rows.slice(i,i+5),n++));
  if(!mobile&&Math.ceil(rows.length/5)%2)pages.push(menuPage(group,[],n++));
  }
- if(pages.length===3)pages.push(menuPage('เมนูอาหาร',[],n++));
+ if(pages.length===1)pages.push(menuPage('เมนูอาหาร',[],n++));
  if(!mobile&&pages.length%2)pages.push(menuPage('',[],n++));
  const back=document.createElement('article');back.className='book-page';back.dataset.density='soft';element(back,'div',"The Grand's",'book-content');pages.push(back);
  pageNodes=pages;
