@@ -160,9 +160,8 @@ function addDraftVariant(original={},open=true){
  fields.description=fieldFor(body,'รายละเอียด (ไม่บังคับ)','description','textarea',original.description,{rows:3,maxlength:1500});
  const fruit=document.createElement('details');fruit.className='variant-fruit-fields';
  const fruitSummary=document.createElement('summary');fruitSummary.textContent='ตัวเลือกเพิ่มเติม / หมายเหตุ (ไม่บังคับ)';fruit.append(fruitSummary);fruit.open=Boolean(original.fruitCount||original.fruitOptions||original.fruitNote||original.optionTitle||original.optionUnit);body.append(fruit);
- const optionSettings=menuOptionSettings(original);
- fields.optionTitle=fieldFor(fruit,'หัวข้อตัวเลือก เช่น ผลไม้ / รสชาติ / ไส้ขนม','optionTitle','text',optionSettings.title,{maxlength:80,placeholder:'เช่น รสชาติ'});
- fields.optionUnit=fieldFor(fruit,'หน่วย เช่น ชนิด / รส / ไส้ / อย่าง','optionUnit','text',optionSettings.unit,{maxlength:30,placeholder:'เช่น รส'});
+ fields.optionTitle=fieldFor(fruit,'หัวข้อตัวเลือก เช่น ผลไม้ / รสชาติ / ไส้ขนม','optionTitle','text',original.optionTitle??'',{maxlength:80,placeholder:'เช่น รสชาติ'});
+ fields.optionUnit=fieldFor(fruit,'หน่วย เช่น ชนิด / รส / ไส้ / อย่าง','optionUnit','text',original.optionUnit??'',{maxlength:30,placeholder:'เช่น รส'});
  fields.fruitCount=fieldFor(fruit,'เลือกได้กี่อย่าง (ไม่บังคับ)','fruitCount','number',original.fruitCount,{min:1,max:50,step:1});
  fields.fruitOptions=fieldFor(fruit,'รายการตัวเลือก (หนึ่งอย่างต่อบรรทัด)','fruitOptions','textarea',original.fruitOptions,{rows:4,maxlength:1500,placeholder:'พิมพ์หนึ่งตัวเลือกต่อบรรทัด'});
  fields.fruitNote=fieldFor(fruit,'หมายเหตุเพิ่มเติม (ไม่บังคับ)','fruitNote','textarea',original.fruitNote,{rows:2,maxlength:500});
