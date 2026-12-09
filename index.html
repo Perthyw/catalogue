@@ -121,11 +121,16 @@ main{height:100dvh;min-height:100dvh;padding:20px 56px 68px;justify-content:cent
 .book-page .row .menu-photo-wrap>.recommended-badge{width:clamp(38px,5vw,58px);height:auto;aspect-ratio:auto;left:0;top:0}
 @media(max-width:650px){#photoViewer{padding:14px}.product-card{padding:28px 18px 20px;width:min(520px,100%);max-height:86dvh}#photoLarge{max-height:29dvh}.product-copy h2{font-size:23px}.product-sizes button{font-size:13px}.book-page .row .menu-price .price-number{font-size:20px}.book-page .row .menu-photo-wrap>.recommended-badge{width:43px}}
 @media(max-height:520px){#photoLarge{max-height:28dvh}.product-card{max-height:90dvh}}
-</style><main><div class="book-stage"><div id="book"></div></div><div class="controls"><button id="prev" disabled aria-label="ก่อนหน้า"><span aria-hidden="true">‹</span></button><button id="closeBook">close</button><button id="next" aria-label="ถัดไป"><span aria-hidden="true">›</span></button></div><p id="status" role="status" hidden></p></main><dialog id="photoViewer" aria-labelledby="productTitle"><div class="product-card"><button id="photoClose" aria-label="ปิดรายละเอียด">×</button><div id="photoCanvas"><img id="photoLarge" alt="" draggable="false"></div><div class="product-copy"><h2 id="productTitle"></h2><div id="productSizes" class="product-sizes" role="group" aria-label="เลือกขนาด"></div><div id="productPrice" class="product-price"></div><p id="productWeight" class="product-weight" hidden></p><p id="productDescription" class="product-description" hidden></p><section id="productFruitSection" hidden><h3 id="productFruitHeading"></h3><div id="productFruits" class="fruit-options"></div></section><p id="productFruitNote" class="product-fruit-note" hidden></p></div></div></dialog><script src="/page-flip.browser.js"></script><script>
+.product-choice-label{text-align:center;color:#796557;font-size:13px;margin:12px 0 0}.product-choice-label+.product-sizes{margin-top:8px}</style><main><div class="book-stage"><div id="book"></div></div><div class="controls"><button id="prev" disabled aria-label="ก่อนหน้า"><span aria-hidden="true">‹</span></button><button id="closeBook">close</button><button id="next" aria-label="ถัดไป"><span aria-hidden="true">›</span></button></div><p id="status" role="status" hidden></p></main><dialog id="photoViewer" aria-labelledby="productTitle"><div class="product-card"><button id="photoClose" aria-label="ปิดรายละเอียด">×</button><div id="photoCanvas"><img id="photoLarge" alt="" draggable="false"></div><div class="product-copy"><h2 id="productTitle"></h2><p id="productChoiceLabel" class="product-choice-label" hidden></p><div id="productSizes" class="product-sizes" role="group" aria-label="เลือกขนาด"></div><div id="productPrice" class="product-price"></div><p id="productWeight" class="product-weight" hidden></p><p id="productDescription" class="product-description" hidden></p><section id="productFruitSection" hidden><h3 id="productFruitHeading"></h3><div id="productFruits" class="fruit-options"></div></section><p id="productFruitNote" class="product-fruit-note" hidden></p></div></div></dialog><script src="/page-flip.browser.js"></script><script>
 
 const photoViewer=document.getElementById('photoViewer'),photoLarge=document.getElementById('photoLarge');
 let photoOpener=null;
 function hasValue(value){return value!==undefined&&value!==null&&String(value).trim()!==''}
+function variantTypeLabel(item){
+ const type=item.variantType||(String(item.size||'').includes('กล่อง')?'packaging':/ปอนด์|กรัม|กิโล|กก\./.test(item.size||'')?'weight':'size');
+ return type==='custom'?(item.variantLabel||'ตัวเลือก'):({size:'ขนาด',weight:'น้ำหนัก',packaging:'บรรจุภัณฑ์'}[type]||'ตัวเลือก');
+}
+
 function menuVariants(item){return item.productId?items.filter(other=>other.productId===item.productId&&other.category===item.category&&other.active!==false):[item]}
 function formatMenuPrice(value){return hasValue(value)&&Number.isFinite(Number(value))?new Intl.NumberFormat('th-TH',{maximumFractionDigits:2}).format(Number(value)):''}
 function paintPrice(container,value){
@@ -154,9 +159,10 @@ function showProduct(item,focusSize=false){
  photoLarge.onerror=()=>{photoLarge.onerror=null;photoLarge.src='/placeholder.webp'};
  productTitle.textContent=item.name;paintPrice(productPrice,item.price);
  const variants=menuVariants(item);productSizes.replaceChildren();productSizes.hidden=variants.length===1&&!item.size;
+ productChoiceLabel.hidden=productSizes.hidden;productChoiceLabel.textContent=variantTypeLabel(item);productSizes.setAttribute('aria-label','เลือก'+variantTypeLabel(item));
  variants.forEach(variant=>{
   const button=element(productSizes,'button');button.type='button';button.className='size-choice';button.setAttribute('aria-pressed',String(variant===item));
-  button.textContent=(variant.size||'ขนาดเดียว')+(formatMenuPrice(variant.price)?' · '+formatMenuPrice(variant.price)+' ฿':'');
+  button.textContent=(variant.size||'แบบเดียว')+(formatMenuPrice(variant.price)?' · '+formatMenuPrice(variant.price)+' ฿':'');
   button.onclick=()=>showProduct(variant,true);
   if(variant===item&&focusSize&&window.matchMedia('(any-pointer:fine)').matches)requestAnimationFrame(()=>button.focus({preventScroll:true}));
  });
@@ -236,7 +242,7 @@ function menuPage(group,rows,number){
  if(item.recommended===true){const badge=element(wrap,'img','','recommended-badge');badge.src='/recommended-stars.svg';badge.alt='เมนูแนะนำ';badge.draggable=false}
  const detail=element(row,'div','','menu-row-copy');element(detail,'strong',item.name,'menu-name');
  if(item.size)element(detail,'div',item.size,'meta size-name');else if(hasValue(item.weight))element(detail,'div','น้ำหนัก '+item.weight+' กรัม','meta');
- if(variants.length>1){const hint=element(detail,'div','มี '+variants.length+' ขนาด: '+variants.map(v=>v.size).filter(Boolean).join(' / '),'size-hint');hint.title=hint.textContent}
+
  if(hasValue(item.fruitCount))element(detail,'div',menuOptionHeading(item),'fruit-hint');
  const trigger=element(detail,'button',hasDetails?'ดูรายละเอียด ›':'ดูรูป ›','product-detail-trigger');trigger.type='button';trigger.setAttribute('aria-label',(hasDetails?'ดูรายละเอียด ':'ดูรูป ')+photo.alt);
  trigger.onclick=e=>{e.stopPropagation();if(!turning)openProduct(item,trigger)};

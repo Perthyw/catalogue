@@ -22,7 +22,25 @@ li button.edit-action svg,li button.delete svg{display:block;width:20px;height:2
 .remove-variant{background:transparent;color:#80162a;border:1px solid #cbb5a1;font-size:13px}button:disabled{opacity:.45;cursor:default}#addVariant{min-height:44px}#variantError{color:#b22222;line-height:1.6}
 .menu-save-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}.menu-save-actions button{min-height:44px}.studio-menu-label{min-width:0;overflow-wrap:anywhere}.studio-menu-label small{display:block;font-size:12px;color:#796557;line-height:1.6;margin-top:4px}
 @media(max-width:480px){#settings form{padding:16px}.variant-editor-body{padding:12px}.variant-grid{gap:0 10px}.menu-group summary{font-size:15px}.menu-group summary span{font-size:11px}}
-</style><h1>The Grand's Studio</h1><p><a href="/" target="_blank">เปิดแคตตาล็อกลูกค้า</a></p><form id="loginForm"><label for="editorPassword">รหัสสำหรับผู้ดูแล</label><div class="password-field"><input type="password" id="editorPassword" autocomplete="current-password" required><button type="button" id="showPassword" aria-label="แสดงรหัส" aria-pressed="false" title="แสดงรหัส"><svg viewBox="0 0 28 24" width="27" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="eye-open"><path d="M2 13Q14 1 26 13Q14 25 2 13Z"/><circle cx="14" cy="13" r="5"/><circle cx="14" cy="13" r="2" fill="currentColor" stroke="none"/><path d="M6 4 5 2M14 3V1M22 4 23 2"/></g><g class="eye-closed"><path d="M3 7Q14 20 25 7M4 9 1 12M8 13 6 17M14 15V20M20 13 22 17M24 9 27 12"/></g></svg></button></div><button>เข้าสู่ Studio</button><span role="status" id="loginStatus"></span></form><div id="workspace" hidden><button id="addMenu">เพิ่มเมนู</button><dialog id="settings" aria-labelledby="heading"><form id="form"><h2 id="heading">เพิ่มเมนู</h2><label for="dish">ชื่อเมนูหลัก</label><input id="dish" required maxlength="200"><label for="category">หมวดอาหาร</label><input id="category" list="cats" required maxlength="120"><datalist id="cats"></datalist><p class="variant-help">เพิ่มขนาดภายในเมนูนี้ได้ เช่น S, M, L, 1 ปอนด์ หรือเซ็ต 8 ถ้วย แต่ละขนาดจะแสดงแยกแถวในสมุด และสลับดูได้ในหน้ารายละเอียด</p><div id="variantList"></div><button type="button" id="addVariant">＋ เพิ่มขนาด / ตัวเลือก</button><p id="variantError" role="status"></p><div class="menu-save-actions"><button id="menuSave">บันทึกเมนู</button><button type="button" id="cancel">ยกเลิก</button></div></form></dialog><dialog id="categorySettings"><form id="categoryForm"><h2>แก้ไขหมวดอาหาร</h2><label for="categoryName">ชื่อหมวด</label><input id="categoryName" required><p id="categoryError" role="status"></p><button>บันทึก</button><button type="button" id="cancelCategory">ยกเลิก</button></form></dialog><section><h2>เมนูในเล่ม</h2><ol id="list"></ol><span role="status" id="msg"></span></section><section><h2>หมวดอาหาร</h2><ol id="groupsList"></ol><input id="newCategory" placeholder="ชื่อหมวดใหม่"><button id="addGroup">เพิ่มหมวด</button></section>
+
+#settings{overflow:hidden;width:min(680px,94vw);max-height:90dvh;border:0;border-radius:12px}
+#settings #form{padding:0!important;max-height:90dvh;display:flex;flex-direction:column;background:#fffaf0}
+.menu-form-body{padding:22px 24px 12px;overflow-y:auto;min-height:0;overscroll-behavior:contain}
+#settings h2{margin:0 0 20px;font-size:23px;color:#80162a}.menu-basics label{font-size:14px;margin-top:15px}
+#settings select{display:block;width:100%;min-height:44px;margin-top:6px;padding:9px 11px;border:1px solid #d7c6b4;border-radius:6px;background:#fffdf7;color:#50232e;font:inherit}
+.menu-save-actions{margin:0;flex:none;display:flex;justify-content:flex-end;align-items:center;gap:9px;padding:14px 22px;border-top:1px solid #e3d5c5;background:#fffaf0}
+.menu-save-actions button{margin:0;min-height:44px;padding:10px 22px;border-radius:6px}
+#menuSave{background:#21834b;color:#fff;font-weight:bold;min-width:112px}#menuSave:hover{background:#196b3c}#cancel{background:transparent;color:#796557;border:1px solid #d7c6b4}
+#addVariant{display:grid;place-items:center;width:44px;height:44px;min-height:44px;margin:10px 0;padding:0;background:transparent;border:1px solid #bca38d;color:#80162a;border-radius:7px;font:30px/1 Arial}
+.variant-tools{display:flex;justify-content:flex-end;margin:0 0 8px}.variant-tools button.delete{width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border-radius:5px;margin:0}
+.variant-editor{margin:14px 0;border-color:#e3d5c5}.variant-editor>summary{background:#f0e7da;font-size:15px;font-weight:600}
+.variant-editor-body{padding:14px 16px}.variant-editor-body label{font-size:13px;line-height:1.5}
+.variant-editor-body input,.variant-editor-body textarea{margin-top:6px;border-color:#d7c6b4;border-radius:5px}
+.variant-fruit-fields{margin:14px 0 4px;padding-top:14px}.variant-fruit-fields>summary{font-size:14px}
+.option-example{padding:10px 12px;background:#f2eadc;border-radius:5px;font-size:13px;color:#796557;line-height:1.6;margin:10px 0}
+.variant-preview{width:150px;height:105px}.variant-flags{border-top:1px solid #e3d5c5;padding-top:10px;margin-top:10px}
+@media(max-width:480px){.menu-form-body{padding:18px 16px 8px}.menu-save-actions{padding:12px 16px}.variant-editor-body{padding:12px}.menu-save-actions button{padding:10px 18px}}
+</style><h1>The Grand's Studio</h1><p><a href="/" target="_blank">เปิดแคตตาล็อกลูกค้า</a></p><form id="loginForm"><label for="editorPassword">รหัสสำหรับผู้ดูแล</label><div class="password-field"><input type="password" id="editorPassword" autocomplete="current-password" required><button type="button" id="showPassword" aria-label="แสดงรหัส" aria-pressed="false" title="แสดงรหัส"><svg viewBox="0 0 28 24" width="27" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="eye-open"><path d="M2 13Q14 1 26 13Q14 25 2 13Z"/><circle cx="14" cy="13" r="5"/><circle cx="14" cy="13" r="2" fill="currentColor" stroke="none"/><path d="M6 4 5 2M14 3V1M22 4 23 2"/></g><g class="eye-closed"><path d="M3 7Q14 20 25 7M4 9 1 12M8 13 6 17M14 15V20M20 13 22 17M24 9 27 12"/></g></svg></button></div><button>เข้าสู่ Studio</button><span role="status" id="loginStatus"></span></form><div id="workspace" hidden><button id="addMenu">เพิ่มเมนู</button><dialog id="settings" aria-labelledby="heading"><form id="form"><div class="menu-form-body"><h2 id="heading">เพิ่มเมนู</h2><div class="menu-basics"><label for="dish">ชื่อเมนู</label><input id="dish" required maxlength="200"><label for="category">หมวดอาหาร</label><input id="category" list="cats" required maxlength="120"><datalist id="cats"></datalist><label for="variantTypeSelect">แยกเมนูนี้ตาม</label><select id="variantTypeSelect"><option value="size">ขนาด</option><option value="weight">น้ำหนัก</option><option value="packaging">บรรจุภัณฑ์</option><option value="custom">กำหนดเอง</option></select><label id="variantLabelWrap" hidden>ชื่อรูปแบบ<input id="variantLabelInput" maxlength="60" placeholder="เช่น รูปแบบการจัด"></label></div><div id="variantList"></div><button type="button" id="addVariant" aria-label="เพิ่มตัวเลือก" title="เพิ่มตัวเลือก">+</button><p id="variantError" role="status"></p></div><div class="menu-save-actions"><button type="button" id="cancel">ยกเลิก</button><button id="menuSave">บันทึก</button></div></form></dialog><dialog id="categorySettings"><form id="categoryForm"><h2>แก้ไขหมวดอาหาร</h2><label for="categoryName">ชื่อหมวด</label><input id="categoryName" required><p id="categoryError" role="status"></p><button>บันทึก</button><button type="button" id="cancelCategory">ยกเลิก</button></form></dialog><section><h2>เมนูในเล่ม</h2><ol id="list"></ol><span role="status" id="msg"></span></section><section><h2>หมวดอาหาร</h2><ol id="groupsList"></ol><input id="newCategory" placeholder="ชื่อหมวดใหม่"><button id="addGroup">เพิ่มหมวด</button></section>
 </div><script src="/sortable.min.js"></script><script>
 document.body.classList.add('signed-out');showPassword.onclick=()=>{const visible=editorPassword.type==='password';editorPassword.type=visible?'text':'password';showPassword.setAttribute('aria-pressed',String(visible));showPassword.setAttribute('aria-label',visible?'ซ่อนรหัส':'แสดงรหัส');showPassword.title=visible?'ซ่อนรหัส':'แสดงรหัส'};let terms=['',''],items=[],groups=[],editing=-1,revision=0,key=sessionStorage.grandsKey||location.hash.slice(1);if(location.hash){key=location.hash.slice(1);history.replaceState(null,'',location.pathname)}
 
@@ -104,11 +122,11 @@ newCategory.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e
 cancelCategory.onclick=()=>categorySettings.close();
 categoryForm.onsubmit=async e=>{e.preventDefault();const n=categoryName.value.trim();if(!n)return;if(n===editingGroup){categorySettings.close();return}if(groups.includes(n)){categoryError.textContent='มีชื่อหมวดนี้อยู่แล้ว';return}groups[groups.indexOf(editingGroup)]=n;items.forEach(i=>{if(i.category===editingGroup)i.category=n});categorySettings.close();await save()};
 
-let draftVariants=[],editingIndices=[],editingProductId='',draftUrls=[];
+let draftVariants=[],editingIndices=[],editingProductId='',draftUrls=[],variantTypeTouched=false;
 function revokeDraftUrls(){draftUrls.forEach(url=>URL.revokeObjectURL(url));draftUrls=[]}
 function reset(){
  editing=-1;editingIndices=[];editingProductId='';draftVariants=[];revokeDraftUrls();
- form.reset();variantList.replaceChildren();variantError.textContent='';cancel.hidden=false;
+ form.reset();variantTypeTouched=false;variantLabelWrap.hidden=true;variantList.replaceChildren();variantError.textContent='';cancel.hidden=false;
  document.getElementById('heading').textContent='เพิ่มเมนู';
 }
 function menuOptionSettings(item){
@@ -134,10 +152,32 @@ function fieldFor(parent,labelText,key,kind,value,options={}){
  for(const [name,value] of Object.entries(options))input.setAttribute(name,String(value));
  label.append(input);parent.append(label);return input;
 }
+function variantTypeLabel(item){
+ const type=item.variantType||(String(item.size||'').includes('กล่อง')?'packaging':/ปอนด์|กรัม|กิโล|กก\./.test(item.size||'')?'weight':'size');
+ return type==='custom'?(item.variantLabel||'ตัวเลือก'):({size:'ขนาด',weight:'น้ำหนัก',packaging:'บรรจุภัณฑ์'}[type]||'ตัวเลือก');
+}
+
+function selectedVariantType(){return {variantType:variantTypeSelect.value,variantLabel:variantLabelInput.value.trim()}}
+function defaultVariantType(group){return /อาหาร|สลัด/.test(group||'')?'packaging':'size'}
+function updateVariantType(){
+ variantLabelWrap.hidden=variantTypeSelect.value!=='custom';
+ const type=variantTypeLabel(selectedVariantType());
+ const placeholders={size:'เช่น S / M / L',weight:'เช่น 1 ปอนด์ / 2 ปอนด์',packaging:'เช่น กล่องดำ / กล่องคราฟ',custom:'เช่น แบบ A / แบบ B'};
+ draftVariants.forEach(draft=>{
+  draft.fields.size.parentElement.firstChild.textContent=type+' (เว้นว่างได้ถ้ามีแบบเดียว)';
+  draft.fields.size.placeholder=placeholders[variantTypeSelect.value];
+  draft.fields.photo.parentElement.firstChild.textContent='รูปของตัวเลือกนี้';
+  draft.remove.setAttribute('aria-label','ลบ'+type+' '+(draft.fields.size.value.trim()||'นี้'));
+ });
+ addVariant.setAttribute('aria-label','เพิ่ม'+type);addVariant.title='เพิ่ม'+type;updateDraftLabels();
+}
+variantTypeSelect.onchange=()=>{variantTypeTouched=true;updateVariantType()};
+variantLabelInput.addEventListener('input',updateVariantType);
+category.addEventListener('input',()=>{if(editing<0&&!variantTypeTouched){variantTypeSelect.value=defaultVariantType(category.value);updateVariantType()}});
 function updateDraftLabels(){
  draftVariants.forEach((draft,index)=>{
   const size=draft.fields.size.value.trim(),amount=draft.fields.price.value;
-  draft.summary.textContent=(size||'ขนาด / ตัวเลือก '+(index+1))+(amount!==''?' · '+amount+' บาท':'');
+  draft.summary.textContent=(size||(draftVariants.length===1?'รายการหลัก':variantTypeLabel(selectedVariantType())+' '+(index+1)))+(amount!==''?' · '+amount+' บาท':'');
   draft.remove.disabled=draftVariants.length===1;draft.fields.size.required=draftVariants.length>1;
  });addVariant.disabled=draftVariants.length>=30;
 }
@@ -152,7 +192,7 @@ function addDraftVariant(original={},open=true){
  fields.price=fieldFor(grid,'ราคา (บาท)','price','number',original.price,{min:0,step:'.01'});
  fields.weight=fieldFor(grid,'น้ำหนัก (กรัม · ไม่บังคับ)','weight','number',original.weight,{min:'.01',step:'any'});
  const preview=document.createElement('img');preview.className='variant-preview';preview.src=original.image||'/placeholder.webp';preview.alt='รูปตัวเลือกนี้';preview.onerror=()=>{preview.onerror=null;preview.src='/placeholder.webp'};body.append(preview);
- fields.photo=fieldFor(body,'รูปของขนาดนี้ (เพิ่มทีหลังได้)','photo','file','',{accept:'image/png,image/jpeg,image/webp'});
+ fields.photo=fieldFor(body,'รูปของตัวเลือกนี้','photo','file','',{accept:'image/png,image/jpeg,image/webp'});
  fields.photo.addEventListener('change',()=>{
   const file=fields.photo.files[0];if(!file){preview.src=original.image||'/placeholder.webp';return}
   const url=URL.createObjectURL(file);draftUrls.push(url);preview.src=url;
@@ -160,19 +200,48 @@ function addDraftVariant(original={},open=true){
  fields.description=fieldFor(body,'รายละเอียด (ไม่บังคับ)','description','textarea',original.description,{rows:3,maxlength:1500});
  const fruit=document.createElement('details');fruit.className='variant-fruit-fields';
  const fruitSummary=document.createElement('summary');fruitSummary.textContent='ตัวเลือกเพิ่มเติม / หมายเหตุ (ไม่บังคับ)';fruit.append(fruitSummary);fruit.open=Boolean(original.fruitCount||original.fruitOptions||original.fruitNote||original.optionTitle||original.optionUnit);body.append(fruit);
- fields.optionTitle=fieldFor(fruit,'หัวข้อตัวเลือก เช่น ผลไม้ / รสชาติ / ไส้ขนม','optionTitle','text',original.optionTitle??'',{maxlength:80,placeholder:'เช่น รสชาติ'});
- fields.optionUnit=fieldFor(fruit,'หน่วย เช่น ชนิด / รส / ไส้ / อย่าง','optionUnit','text',original.optionUnit??'',{maxlength:30,placeholder:'เช่น รส'});
- fields.fruitCount=fieldFor(fruit,'เลือกได้กี่อย่าง (ไม่บังคับ)','fruitCount','number',original.fruitCount,{min:1,max:50,step:1});
- fields.fruitOptions=fieldFor(fruit,'รายการตัวเลือก (หนึ่งอย่างต่อบรรทัด)','fruitOptions','textarea',original.fruitOptions,{rows:4,maxlength:1500,placeholder:'พิมพ์หนึ่งตัวเลือกต่อบรรทัด'});
+
+ const chooseLabel=document.createElement('label');chooseLabel.textContent='ลูกค้าเลือกอะไรได้บ้าง?';
+ const preset=document.createElement('select');preset.className='option-preset';preset.setAttribute('aria-label','ลูกค้าเลือกอะไรได้บ้าง?');
+ [['','ไม่ระบุ'],['ผลไม้','ผลไม้'],['รสชาติ','รสชาติ'],['ไส้ขนม','ไส้ขนม'],['เครื่องเคียง','เครื่องเคียง'],['custom','กำหนดเอง']].forEach(([value,text])=>preset.add(new Option(text,value)));
+ chooseLabel.append(preset);fruit.append(chooseLabel);
+ fields.optionTitle=fieldFor(fruit,'ชื่อสิ่งที่ให้เลือก','optionTitle','text',original.optionTitle??'',{maxlength:80,placeholder:'เช่น ซอส'});
+ fields.optionUnit=fieldFor(fruit,'คำเรียกจำนวน เช่น ชนิด / รส / ไส้','optionUnit','text',original.optionUnit??'',{maxlength:30,placeholder:'เช่น ชนิด'});
+ fields.fruitCount=fieldFor(fruit,'เลือกได้กี่อย่าง?','fruitCount','number',original.fruitCount,{min:1,max:50,step:1});
+ fields.fruitOptions=fieldFor(fruit,'รายการที่เลือกได้ (หนึ่งรายการต่อบรรทัด)','fruitOptions','textarea',original.fruitOptions,{rows:3,maxlength:1500,placeholder:'เช่น วานิลลา\nช็อกโกแลต\nส้ม'});
+ const optionExample=document.createElement('p');optionExample.className='option-example';fruit.append(optionExample);
+ const presets={'ผลไม้':'ชนิด','รสชาติ':'รส','ไส้ขนม':'ไส้','เครื่องเคียง':'อย่าง'};
+ const legacy=!Object.hasOwn(original,'optionTitle')&&Boolean(original.fruitCount||original.fruitOptions||original.fruitNote);
+ const originalTitle=original.optionTitle||(legacy?'ผลไม้':'');
+ preset.value=Object.hasOwn(presets,originalTitle)&&(!original.optionUnit||original.optionUnit===presets[originalTitle])?originalTitle:(originalTitle||original.optionUnit?'custom':'');
+ function updateOptionExample(){
+  const title=fields.optionTitle.value.trim(),unit=fields.optionUnit.value.trim(),count=fields.fruitCount.value;
+  fields.fruitCount.parentElement.firstChild.textContent='เลือกได้กี่'+(unit||'อย่าง')+'?';
+  optionExample.hidden=!title&&!count;
+  optionExample.textContent='ตัวอย่างที่ลูกค้าเห็น: '+(count?(title?'เลือก'+title+'ได้ ':'เลือกได้ ')+count+' '+(unit||'อย่าง'):(title+'ที่เลือกได้'));
+ }
+ function applyOptionPreset(initialize=false){
+  const custom=preset.value==='custom';
+  fields.optionTitle.parentElement.hidden=fields.optionUnit.parentElement.hidden=!custom;
+  if(!custom){
+   fields.optionTitle.value=preset.value;fields.optionUnit.value=presets[preset.value]||'';
+  }
+  const unit=fields.optionUnit.value.trim()||'อย่าง';
+  fields.fruitCount.parentElement.firstChild.textContent='เลือกได้กี่'+unit+'?';
+  updateOptionExample();
+ }
+ preset.onchange=()=>applyOptionPreset();
+ [fields.optionTitle,fields.optionUnit,fields.fruitCount].forEach(input=>input.addEventListener('input',updateOptionExample));
+ applyOptionPreset(true);
  fields.fruitNote=fieldFor(fruit,'หมายเหตุเพิ่มเติม (ไม่บังคับ)','fruitNote','textarea',original.fruitNote,{rows:2,maxlength:500});
  const flags=document.createElement('div');flags.className='variant-flags';body.append(flags);
  fields.recommended=fieldFor(flags,'เมนูแนะนำ (Recommended)','recommended','checkbox',original.recommended===true);
  fields.active=fieldFor(flags,'เปิดขาย / แสดงในแคตตาล็อก','active','checkbox',original.active!==false);
- const remove=document.createElement('button');remove.type='button';remove.className='remove-variant';remove.textContent='ลบขนาดนี้';body.append(remove);
+ const remove=document.createElement('button');remove.type='button';remove.className='remove-variant';trashIcon(remove);remove.setAttribute('aria-label','ลบตัวเลือกนี้');remove.title='ลบตัวเลือกนี้';const tools=document.createElement('div');tools.className='variant-tools';tools.append(remove);body.prepend(tools);
  const draft={original,fields,panel,summary,remove};draftVariants.push(draft);variantList.append(panel);
  fields.size.addEventListener('input',updateDraftLabels);fields.price.addEventListener('input',updateDraftLabels);
- remove.onclick=()=>{if(draftVariants.length<=1)return;if(!confirm('นำขนาดนี้ออกจากเมนูเมื่อบันทึกหรือไม่'))return;draftVariants=draftVariants.filter(d=>d!==draft);panel.remove();updateDraftLabels()};
- updateDraftLabels();return draft;
+ remove.onclick=()=>{if(draftVariants.length<=1)return;if(!confirm('นำตัวเลือกนี้ออกจากเมนูเมื่อบันทึกหรือไม่'))return;draftVariants=draftVariants.filter(d=>d!==draft);panel.remove();updateDraftLabels()};
+ updateVariantType();return draft;
 }
 function beginMenuEdit(index=-1){
  reset();editing=index;
@@ -180,8 +249,11 @@ function beginMenuEdit(index=-1){
  if(entry){
   dish.value=entry.item.name;category.value=entry.item.category;editingIndices=entry.indices.slice();editingProductId=entry.item.productId||'';
   document.getElementById('heading').textContent='แก้ไขเมนู';
+  variantTypeSelect.value=entry.item.variantType||(String(entry.item.size||'').includes('กล่อง')?'packaging':/ปอนด์|กรัม|กิโล/.test(entry.item.size||'')?'weight':'size');
+  variantLabelInput.value=entry.item.variantLabel||'';
   entry.indices.forEach((position,i)=>addDraftVariant(items[position],i===0));
- }else addDraftVariant();
+ }else{variantTypeSelect.value=defaultVariantType(category.value);addDraftVariant()}
+ updateVariantType();
  settings.showModal();dish.focus();
 }
 addMenu.onclick=()=>beginMenuEdit();
@@ -196,14 +268,14 @@ form.onsubmit=async event=>{
  event.preventDefault();variantError.textContent='';
  const name=dish.value.trim(),group=category.value.trim();if(!name||!group)return;
  const sizes=draftVariants.map(d=>d.fields.size.value.trim());
- if(draftVariants.length>1&&(sizes.some(size=>!size)||new Set(sizes.map(size=>size.toLocaleLowerCase())).size!==sizes.length)){variantError.textContent='กรุณาตั้งชื่อแต่ละขนาดให้ครบและไม่ซ้ำกัน';return}
+ if(draftVariants.length>1&&(sizes.some(size=>!size)||new Set(sizes.map(size=>size.toLocaleLowerCase())).size!==sizes.length)){variantError.textContent='กรุณาตั้งชื่อแต่ละตัวเลือกให้ครบและไม่ซ้ำกัน';return}
  if(items.length-editingIndices.length+draftVariants.length>300){variantError.textContent='แคตตาล็อกรองรับได้ไม่เกิน 300 ตัวเลือก';return}
  form.inert=true;
  try{
   const productId=editingProductId||crypto.randomUUID(),replacements=[];
   for(const draft of draftVariants){
    const f=draft.fields,old=draft.original,file=f.photo.files[0];
-   replacements.push({...old,productId,variantId:old.variantId||crypto.randomUUID(),name,category:group,size:f.size.value.trim(),price:f.price.value,weight:f.weight.value,
+   replacements.push({...old,productId,variantId:old.variantId||crypto.randomUUID(),...selectedVariantType(),name,category:group,size:f.size.value.trim(),price:f.price.value,weight:f.weight.value,
     description:f.description.value.trim(),recommended:f.recommended.checked,active:f.active.checked,
     optionTitle:f.optionTitle.value.trim(),optionUnit:f.optionUnit.value.trim(),fruitCount:f.fruitCount.value,fruitOptions:f.fruitOptions.value.trim(),fruitNote:f.fruitNote.value.trim(),
     image:file?await readPhoto(file):(old.image||''),sample:!file&&Boolean(old.sample)});
@@ -259,7 +331,7 @@ function draw(){
    const v=entry.item,index=entry.indices[0],li=document.createElement('li');li.className='menu-sort-row';li.dataset.order=String(index);
    const handle=document.createElement('button');handle.type='button';handle.className='sort-handle';handle.setAttribute('aria-label','จัดลำดับ '+v.name);handle.title='ลากขึ้นลงเพื่อจัดลำดับ';handle.innerHTML='<span></span><span></span><span></span>';li.append(handle);enableSorting(handle,li,index);
    const text=document.createElement('div');text.className='studio-menu-label';const title=document.createElement('span');title.textContent=v.name;text.append(title);
-   const sizes=entry.indices.map(i=>items[i].size).filter(Boolean);if(sizes.length){const hint=document.createElement('small');hint.textContent=sizes.length+' ขนาด: '+sizes.join(' / ');text.append(hint)}li.append(text);
+   const sizes=entry.indices.map(i=>items[i].size).filter(Boolean);if(sizes.length){const hint=document.createElement('small');hint.textContent=sizes.join(' / ');text.append(hint)}li.append(text);
    const actions=document.createElement('div');actions.className='actions';actions.append(icon('แก้ '+v.name,'✎',()=>beginMenuEdit(index)),icon('ลบ '+v.name,'🗑',()=>{
     if(!confirm('ลบ '+v.name+(entry.indices.length>1?' พร้อมทุกขนาด':'')+' ออกจากรายการหรือไม่'))return;
     const positions=new Set(entry.indices);items=items.filter((_,i)=>!positions.has(i));reset();save();
