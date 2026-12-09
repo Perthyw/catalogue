@@ -121,7 +121,12 @@ main{height:100dvh;min-height:100dvh;padding:20px 56px 68px;justify-content:cent
 .book-page .row .menu-photo-wrap>.recommended-badge{width:clamp(38px,5vw,58px);height:auto;aspect-ratio:auto;left:0;top:0}
 @media(max-width:650px){#photoViewer{padding:14px}.product-card{padding:28px 18px 20px;width:min(520px,100%);max-height:86dvh}#photoLarge{max-height:29dvh}.product-copy h2{font-size:23px}.product-sizes button{font-size:13px}.book-page .row .menu-price .price-number{font-size:20px}.book-page .row .menu-photo-wrap>.recommended-badge{width:43px}}
 @media(max-height:520px){#photoLarge{max-height:28dvh}.product-card{max-height:90dvh}}
-.product-choice-label{text-align:center;color:#796557;font-size:13px;margin:12px 0 0}.product-choice-label+.product-sizes{margin-top:8px}</style><main><div class="book-stage"><div id="book"></div></div><div class="controls"><button id="prev" disabled aria-label="ก่อนหน้า"><span aria-hidden="true">‹</span></button><button id="closeBook">close</button><button id="next" aria-label="ถัดไป"><span aria-hidden="true">›</span></button></div><p id="status" role="status" hidden></p></main><dialog id="photoViewer" aria-labelledby="productTitle"><div class="product-card"><button id="photoClose" aria-label="ปิดรายละเอียด">×</button><div id="photoCanvas"><img id="photoLarge" alt="" draggable="false"></div><div class="product-copy"><h2 id="productTitle"></h2><p id="productChoiceLabel" class="product-choice-label" hidden></p><div id="productSizes" class="product-sizes" role="group" aria-label="เลือกขนาด"></div><div id="productPrice" class="product-price"></div><p id="productWeight" class="product-weight" hidden></p><p id="productDescription" class="product-description" hidden></p><section id="productFruitSection" hidden><h3 id="productFruitHeading"></h3><div id="productFruits" class="fruit-options"></div></section><p id="productFruitNote" class="product-fruit-note" hidden></p></div></div></dialog><script src="/page-flip.browser.js"></script><script>
+.product-choice-label{text-align:center;color:#796557;font-size:13px;margin:12px 0 0}.product-choice-label+.product-sizes{margin-top:8px}
+@media(min-width:651px){
+#book.left-corner-preview .book-page.--left:not(.book-cover):after{content:'';position:absolute;z-index:40;left:0;bottom:0;width:72px;height:72px;pointer-events:none;background:linear-gradient(45deg,#e7dcc5 0%,#fff9eb 47%,#bcae965c 49%,#f3ead7 51%,transparent 52%);filter:drop-shadow(3px -3px 3px #583b2526)}
+#book.left-corner-preview.corner-top .book-page.--left:not(.book-cover):after{top:0;bottom:auto;transform:scaleY(-1)}
+}
+</style><main><div class="book-stage"><div id="book"></div></div><div class="controls"><button id="prev" disabled aria-label="ก่อนหน้า"><span aria-hidden="true">‹</span></button><button id="closeBook">close</button><button id="next" aria-label="ถัดไป"><span aria-hidden="true">›</span></button></div><p id="status" role="status" hidden></p></main><dialog id="photoViewer" aria-labelledby="productTitle"><div class="product-card"><button id="photoClose" aria-label="ปิดรายละเอียด">×</button><div id="photoCanvas"><img id="photoLarge" alt="" draggable="false"></div><div class="product-copy"><h2 id="productTitle"></h2><p id="productChoiceLabel" class="product-choice-label" hidden></p><div id="productSizes" class="product-sizes" role="group" aria-label="เลือกขนาด"></div><div id="productPrice" class="product-price"></div><p id="productWeight" class="product-weight" hidden></p><p id="productDescription" class="product-description" hidden></p><section id="productFruitSection" hidden><h3 id="productFruitHeading"></h3><div id="productFruits" class="fruit-options"></div></section><p id="productFruitNote" class="product-fruit-note" hidden></p></div></div></dialog><script src="/page-flip.browser.js"></script><script>
 
 const photoViewer=document.getElementById('photoViewer'),photoLarge=document.getElementById('photoLarge');
 let photoOpener=null;
@@ -277,7 +282,7 @@ function trackPaperStack(){
 }
 function queuePaperStack(){paperTrackUntil=performance.now()+900;if(!paperFrame)paperFrame=requestAnimationFrame(trackPaperStack)}
 window.addEventListener('resize',queuePaperStack);
-function controls(){queuePaperStack();const i=pageFlip.getCurrentPageIndex();document.getElementById('book').classList.toggle('closed-cover',i===0&&pageFlip.getOrientation()==='landscape');prev.disabled=i===0;next.disabled=i>=pageFlip.getPageCount()-2;next.innerHTML='<span aria-hidden="true">›</span>';document.querySelector('.book-stage').classList.toggle('book-open',i>0)}
+function controls(){document.getElementById('book').classList.remove('left-corner-preview','corner-top');queuePaperStack();const i=pageFlip.getCurrentPageIndex();document.getElementById('book').classList.toggle('closed-cover',i===0&&pageFlip.getOrientation()==='landscape');prev.disabled=i===0;next.disabled=i>=pageFlip.getPageCount()-2;next.innerHTML='<span aria-hidden="true">›</span>';document.querySelector('.book-stage').classList.toggle('book-open',i>0)}
 function build(keep){
  const old=keep&&pageFlip?pageFlip.getCurrentPageIndex():0;const mobile=window.innerWidth<=650;
  const pages=[],cover=document.createElement('article');cover.className='book-page book-cover';cover.dataset.density='soft';
@@ -398,6 +403,21 @@ function closeHardCover(){
 closeBook.onclick=closeHardCover;
 const desktopBook=document.getElementById('book');
 let desktopGesture=null,nativeMouseDrag=false;
+function clearLeftCornerPreview(){desktopBook.classList.remove('left-corner-preview','corner-top')}
+desktopBook.addEventListener('pointermove',event=>{
+ if(event.pointerType!=='mouse'||window.innerWidth<=650||!pageFlip||turning){clearLeftCornerPreview();return}
+ const index=pageFlip.getCurrentPageIndex();
+ const left=desktopBook.querySelector('.book-page.--left');
+ if(index===0||index>2||!left){clearLeftCornerPreview();return}
+ const rect=left.getBoundingClientRect(),edge=Math.min(80,rect.width*.2,rect.height*.2);
+ const nearLeft=event.clientX>=rect.left&&event.clientX<=rect.left+edge;
+ const top=event.clientY>=rect.top&&event.clientY<=rect.top+edge;
+ const bottom=event.clientY<=rect.bottom&&event.clientY>=rect.bottom-edge;
+ desktopBook.classList.toggle('left-corner-preview',nearLeft&&(top||bottom));
+ desktopBook.classList.toggle('corner-top',nearLeft&&top);
+});
+desktopBook.addEventListener('pointerleave',clearLeftCornerPreview);
+
 function protectedCoverArea(event){
  if(!pageFlip)return true;
  const index=pageFlip.getCurrentPageIndex();
@@ -432,6 +452,7 @@ desktopBook.addEventListener('pointerdown',event=>{
 });
 desktopBook.addEventListener('pointerup',event=>{
  const gesture=desktopGesture;
+ clearLeftCornerPreview();
  desktopGesture=null;
  if(!gesture||turning)return;
  const delta=event.clientX-gesture.x;
