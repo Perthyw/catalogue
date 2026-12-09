@@ -131,6 +131,17 @@ function variantTypeLabel(item){
  return type==='custom'?(item.variantLabel||'ตัวเลือก'):({size:'ขนาด',weight:'น้ำหนัก',packaging:'บรรจุภัณฑ์'}[type]||'ตัวเลือก');
 }
 
+function catalogueRows(group){
+ const seenPackaging=new Set();
+ return items.filter(item=>{
+  if(item.category!==group||item.active===false)return false;
+  const packaging=item.variantType==='packaging'||(!item.variantType&&String(item.size||'').includes('กล่อง'));
+  if(!packaging||!item.productId)return true;
+  if(seenPackaging.has(item.productId))return false;
+  seenPackaging.add(item.productId);return true;
+ });
+}
+
 function menuVariants(item){return item.productId?items.filter(other=>other.productId===item.productId&&other.category===item.category&&other.active!==false):[item]}
 function formatMenuPrice(value){return hasValue(value)&&Number.isFinite(Number(value))?new Intl.NumberFormat('th-TH',{maximumFractionDigits:2}).format(Number(value)):''}
 function paintPrice(container,value){
@@ -274,7 +285,7 @@ function build(keep){
  let n=1;
 
  for(const group of (category==='ทุกหมวด'?groups:[category])){
- const rows=items.filter(i=>i.category===group&&i.active!==false);
+ const rows=catalogueRows(group);
  if(!rows.length){if(category!=='ทุกหมวด')pages.push(menuPage(group,[],n++));continue}
  for(let i=0;i<rows.length;i+=5)pages.push(menuPage(group,rows.slice(i,i+5),n++));
  if(!mobile&&Math.ceil(rows.length/5)%2)pages.push(menuPage(group,[],n++));
