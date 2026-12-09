@@ -113,6 +113,20 @@ function reset(){
  form.reset();variantList.replaceChildren();variantError.textContent='';cancel.hidden=false;
  document.getElementById('heading').textContent='เพิ่มเมนู';
 }
+function menuOptionSettings(item){
+ const legacy=Boolean(item.fruitCount||item.fruitOptions||item.fruitNote);
+ return {
+  title:item.optionTitle===undefined?(legacy?'ผลไม้':'ตัวเลือก'):(String(item.optionTitle).trim()||'ตัวเลือก'),
+  unit:item.optionUnit===undefined?(legacy?'ชนิด':'อย่าง'):(String(item.optionUnit).trim()||'อย่าง')
+ };
+}
+function menuOptionHeading(item){
+ const {title,unit}=menuOptionSettings(item);
+ const count=item.fruitCount;
+ const hasCount=count!==undefined&&count!==null&&String(count).trim()!=='';
+ return hasCount?(title==='ตัวเลือก'?'เลือกได้ ':'เลือก'+title+'ได้ ')+count+' '+unit:(title==='ตัวเลือก'?'ตัวเลือกที่เลือกได้':title+'ที่เลือกได้');
+}
+
 function fieldFor(parent,labelText,key,kind,value,options={}){
  const label=document.createElement('label');label.textContent=labelText;
  const input=document.createElement(kind==='textarea'?'textarea':'input');
@@ -147,10 +161,13 @@ function addDraftVariant(original={},open=true){
  });
  fields.description=fieldFor(body,'รายละเอียด (ไม่บังคับ)','description','textarea',original.description,{rows:3,maxlength:1500});
  const fruit=document.createElement('details');fruit.className='variant-fruit-fields';
- const fruitSummary=document.createElement('summary');fruitSummary.textContent='ตัวเลือกผลไม้ / หมายเหตุ (ไม่บังคับ)';fruit.append(fruitSummary);fruit.open=Boolean(original.fruitCount||original.fruitOptions||original.fruitNote);body.append(fruit);
- fields.fruitCount=fieldFor(fruit,'เลือกผลไม้ได้กี่ชนิด','fruitCount','number',original.fruitCount,{min:1,max:50,step:1});
- fields.fruitOptions=fieldFor(fruit,'รายชื่อผลไม้ (หนึ่งชนิดต่อบรรทัด)','fruitOptions','textarea',original.fruitOptions,{rows:4,maxlength:1500,placeholder:'แอปเปิลกาล่า\nแก้วมังกร\nกีวี'});
- fields.fruitNote=fieldFor(fruit,'หมายเหตุ เช่น ผลไม้ขึ้นอยู่กับฤดูกาล','fruitNote','textarea',original.fruitNote,{rows:2,maxlength:500});
+ const fruitSummary=document.createElement('summary');fruitSummary.textContent='ตัวเลือกเพิ่มเติม / หมายเหตุ (ไม่บังคับ)';fruit.append(fruitSummary);fruit.open=Boolean(original.fruitCount||original.fruitOptions||original.fruitNote||original.optionTitle||original.optionUnit);body.append(fruit);
+ const optionSettings=menuOptionSettings(original);
+ fields.optionTitle=fieldFor(fruit,'หัวข้อตัวเลือก เช่น ผลไม้ / รสชาติ / ไส้ขนม','optionTitle','text',optionSettings.title,{maxlength:80,placeholder:'เช่น รสชาติ'});
+ fields.optionUnit=fieldFor(fruit,'หน่วย เช่น ชนิด / รส / ไส้ / อย่าง','optionUnit','text',optionSettings.unit,{maxlength:30,placeholder:'เช่น รส'});
+ fields.fruitCount=fieldFor(fruit,'เลือกได้กี่อย่าง (ไม่บังคับ)','fruitCount','number',original.fruitCount,{min:1,max:50,step:1});
+ fields.fruitOptions=fieldFor(fruit,'รายการตัวเลือก (หนึ่งอย่างต่อบรรทัด)','fruitOptions','textarea',original.fruitOptions,{rows:4,maxlength:1500,placeholder:'พิมพ์หนึ่งตัวเลือกต่อบรรทัด'});
+ fields.fruitNote=fieldFor(fruit,'หมายเหตุเพิ่มเติม (ไม่บังคับ)','fruitNote','textarea',original.fruitNote,{rows:2,maxlength:500});
  const flags=document.createElement('div');flags.className='variant-flags';body.append(flags);
  fields.recommended=fieldFor(flags,'เมนูแนะนำ (Recommended)','recommended','checkbox',original.recommended===true);
  fields.active=fieldFor(flags,'เปิดขาย / แสดงในแคตตาล็อก','active','checkbox',original.active!==false);
@@ -191,7 +208,7 @@ form.onsubmit=async event=>{
    const f=draft.fields,old=draft.original,file=f.photo.files[0];
    replacements.push({...old,productId,variantId:old.variantId||crypto.randomUUID(),name,category:group,size:f.size.value.trim(),price:f.price.value,weight:f.weight.value,
     description:f.description.value.trim(),recommended:f.recommended.checked,active:f.active.checked,
-    fruitCount:f.fruitCount.value,fruitOptions:f.fruitOptions.value.trim(),fruitNote:f.fruitNote.value.trim(),
+    optionTitle:f.optionTitle.value.trim(),optionUnit:f.optionUnit.value.trim(),fruitCount:f.fruitCount.value,fruitOptions:f.fruitOptions.value.trim(),fruitNote:f.fruitNote.value.trim(),
     image:file?await readPhoto(file):(old.image||''),sample:!file&&Boolean(old.sample)});
   }
   const positions=new Set(editingIndices),insertAt=editingIndices.length?Math.min(...editingIndices):items.length,nextItems=[];

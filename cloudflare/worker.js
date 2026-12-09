@@ -31,7 +31,7 @@ function validate(data){
  const products=new Map(),ids=new Set();
  for(const i of data.items){
   if(!i||typeof i.name!=='string'||!i.name.trim()||i.name.length>200||!data.groups.includes(i.category)||JSON.stringify(i).length>=1500000)return false;
-  if(!validOptionalText(i.description,1500)||!validOptionalText(i.size,80)||!validOptionalText(i.fruitOptions,1500)||!validOptionalText(i.fruitNote,500)||(i.recommended!==undefined&&typeof i.recommended!=='boolean'))return false;
+  if(!validOptionalText(i.optionTitle,80)||!validOptionalText(i.optionUnit,30)||!validOptionalText(i.description,1500)||!validOptionalText(i.size,80)||!validOptionalText(i.fruitOptions,1500)||!validOptionalText(i.fruitNote,500)||(i.recommended!==undefined&&typeof i.recommended!=='boolean'))return false;
   if(i.fruitCount!==undefined&&i.fruitCount!==''&&!(typeof i.fruitCount==='number'||typeof i.fruitCount==='string'))return false;
   if(i.fruitCount!==undefined&&i.fruitCount!==''&&(!Number.isInteger(Number(i.fruitCount))||Number(i.fruitCount)<1||Number(i.fruitCount)>50))return false;
   if(!(i.image==null||i.image===''||typeof i.image==='string'&&/^(\/img\/[1-4]\.webp$|data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$)/.test(i.image)))return false;

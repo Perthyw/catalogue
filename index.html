@@ -134,6 +134,20 @@ function paintPrice(container,value){
  if(!amount){container.textContent='รอยืนยันราคา';return}
  element(container,'strong',amount,'price-number');element(container,'span',' บาท','price-unit');
 }
+function menuOptionSettings(item){
+ const legacy=Boolean(item.fruitCount||item.fruitOptions||item.fruitNote);
+ return {
+  title:item.optionTitle===undefined?(legacy?'ผลไม้':'ตัวเลือก'):(String(item.optionTitle).trim()||'ตัวเลือก'),
+  unit:item.optionUnit===undefined?(legacy?'ชนิด':'อย่าง'):(String(item.optionUnit).trim()||'อย่าง')
+ };
+}
+function menuOptionHeading(item){
+ const {title,unit}=menuOptionSettings(item);
+ const count=item.fruitCount;
+ const hasCount=count!==undefined&&count!==null&&String(count).trim()!=='';
+ return hasCount?(title==='ตัวเลือก'?'เลือกได้ ':'เลือก'+title+'ได้ ')+count+' '+unit:(title==='ตัวเลือก'?'ตัวเลือกที่เลือกได้':title+'ที่เลือกได้');
+}
+
 function fruitChoices(value){return String(value||'').split(/[\n,;]+/).map(s=>s.trim()).filter(Boolean)}
 function showProduct(item,focusSize=false){
  photoLarge.src=item.image||'/placeholder.webp';photoLarge.alt=item.name+(item.size?' · '+item.size:'');
@@ -150,7 +164,7 @@ function showProduct(item,focusSize=false){
  productDescription.hidden=!String(item.description||'').trim();productDescription.textContent=item.description||'';
  const fruits=fruitChoices(item.fruitOptions);
  productFruitSection.hidden=!fruits.length&&!hasValue(item.fruitCount);
- productFruitHeading.textContent=hasValue(item.fruitCount)?'เลือกผลไม้ได้ '+item.fruitCount+' ชนิด':'ผลไม้ที่เลือกได้';
+ productFruitHeading.textContent=menuOptionHeading(item);
  productFruits.replaceChildren();fruits.forEach(name=>element(productFruits,'span',name,'fruit-choice'));
  productFruitNote.hidden=!String(item.fruitNote||'').trim();productFruitNote.textContent=item.fruitNote||'';
 }
@@ -223,7 +237,7 @@ function menuPage(group,rows,number){
  const detail=element(row,'div','','menu-row-copy');element(detail,'strong',item.name,'menu-name');
  if(item.size)element(detail,'div',item.size,'meta size-name');else if(hasValue(item.weight))element(detail,'div','น้ำหนัก '+item.weight+' กรัม','meta');
  if(variants.length>1){const hint=element(detail,'div','มี '+variants.length+' ขนาด: '+variants.map(v=>v.size).filter(Boolean).join(' / '),'size-hint');hint.title=hint.textContent}
- if(hasValue(item.fruitCount))element(detail,'div','เลือกผลไม้ได้ '+item.fruitCount+' ชนิด','fruit-hint');
+ if(hasValue(item.fruitCount))element(detail,'div',menuOptionHeading(item),'fruit-hint');
  const trigger=element(detail,'button',hasDetails?'ดูรายละเอียด ›':'ดูรูป ›','product-detail-trigger');trigger.type='button';trigger.setAttribute('aria-label',(hasDetails?'ดูรายละเอียด ':'ดูรูป ')+photo.alt);
  trigger.onclick=e=>{e.stopPropagation();if(!turning)openProduct(item,trigger)};
  for(const event of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend'])trigger.addEventListener(event,e=>e.stopPropagation());
