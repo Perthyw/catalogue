@@ -94,7 +94,7 @@ main{height:100dvh;min-height:100dvh;padding:20px 56px 68px;justify-content:cent
 #photoClose:focus,#photoClose:focus-visible,.row img.menu-photo:focus,.row img.menu-photo:focus-visible{outline:0!important;box-shadow:none!important}
 #photoClose,.row img.menu-photo{-webkit-tap-highlight-color:transparent}
 @media(any-pointer:fine){#photoClose:focus-visible,.row img.menu-photo:focus-visible{outline:2px solid #781328!important;outline-offset:3px}}
-</style><main><div class="book-stage"><div id="book"></div></div><div class="controls"><button id="prev" disabled aria-label="ก่อนหน้า"><span aria-hidden="true">‹</span></button><button id="closeBook">close</button><button id="next" aria-label="ถัดไป"><span aria-hidden="true">›</span></button></div><p id="status" role="status" hidden></p></main><dialog id="photoViewer" aria-label="ดูรูปอาหาร"><button id="photoClose" aria-label="ปิดรูป">×</button><div id="photoCanvas"><img id="photoLarge" alt="" draggable="false"></div></dialog><script src="/page-flip.browser.js"></script><script>
+.terms-copy{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;line-height:1.85;font-size:clamp(14px,1.25vw,18px);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;touch-action:pan-y}.terms-copy p,.terms-copy div{margin:0 0 .7em}.terms-copy mark{background:#ffe7a0;color:inherit}.terms-copy:focus{outline:none}.terms-page .book-content{overflow:hidden}@media(max-width:650px){.terms-copy{font-size:16px}}</style><main><div class="book-stage"><div id="book"></div></div><div class="controls"><button id="prev" disabled aria-label="ก่อนหน้า"><span aria-hidden="true">‹</span></button><button id="closeBook">close</button><button id="next" aria-label="ถัดไป"><span aria-hidden="true">›</span></button></div><p id="status" role="status" hidden></p></main><dialog id="photoViewer" aria-label="ดูรูปอาหาร"><button id="photoClose" aria-label="ปิดรูป">×</button><div id="photoCanvas"><img id="photoLarge" alt="" draggable="false"></div></dialog><script src="/page-flip.browser.js"></script><script>
 
 const photoViewer=document.getElementById('photoViewer');
 const photoLarge=document.getElementById('photoLarge');
@@ -117,8 +117,23 @@ photoViewer.addEventListener('close',()=>{
  if(!window.matchMedia('(any-pointer:coarse)').matches)photoOpener?.focus({preventScroll:true});
  else document.activeElement?.blur();
 });
-let pageNodes=[],pageFlip,items=[],groups=[],category='ทุกหมวด',signature='',turning=false;
+let pageNodes=[],pageFlip,items=[],groups=[],terms=['',''],category='ทุกหมวด',signature='',turning=false;
 function element(parent,tag,text,cls){const node=document.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;parent.append(node);return node}
+function cleanTermsHTML(value){
+ return String(value||'').replace(/<[^>]*>|[<>]/g,token=>{
+  const match=token.match(/^<(\/?)(strong|b|mark|p|div|br|ul|ol|li)>$/i);
+  return match?'<'+match[1]+match[2].toLowerCase()+'>':token==='<'?'&lt;':token==='>'?'&gt;':'';
+ });
+}
+function termsPage(html,number){
+ const page=document.createElement('article');page.className='book-page terms-page';page.dataset.density='soft';
+ const content=element(page,'div','','book-content'),header=element(content,'header');
+ element(header,'i',"The Grand's");
+ element(content,'h2','เงื่อนไข');
+ const copy=element(content,'div','','terms-copy');copy.innerHTML=cleanTermsHTML(html);copy.tabIndex=0;copy.setAttribute('aria-label','เงื่อนไข หน้า '+number);
+ for(const event of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click'])copy.addEventListener(event,e=>e.stopPropagation());
+ element(content,'footer',String(number));return page;
+}
 function menuPage(group,rows,number){
  const page=document.createElement('article');page.className='book-page';page.dataset.density='soft';
  const content=element(page,'div','','book-content'),header=element(content,'header');
@@ -126,7 +141,7 @@ function menuPage(group,rows,number){
  const select=element(header,'select');select.setAttribute('aria-label','เลือกหมวดอาหาร');
  ['ทุกหมวด',...groups].forEach(g=>select.add(new Option(g,g)));select.value=category;
  for(const event of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click'])select.addEventListener(event,e=>e.stopPropagation());
- select.onchange=()=>{category=select.value;build(false);pageFlip.turnToPage(1);controls()};
+ select.onchange=()=>{category=select.value;build(false);pageFlip.turnToPage(3);controls()};
  element(content,'h2',group);
  rows.forEach(item=>{const row=element(content,'div','','row'),photo=element(row,'img');photo.src=item.image||'/placeholder.webp';photo.classList.toggle('menu-photo',Boolean(item.image));if(item.image){photo.tabIndex=0;photo.setAttribute('role','button');photo.setAttribute('aria-label','ดูรูป '+item.name);photo.onclick=e=>{e.stopPropagation();if(!turning)openPhoto(photo)};photo.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();openPhoto(photo)}}}photo.alt=item.image?item.name:'ภาพอาหารรอเพิ่ม';photo.onerror=()=>{photo.onerror=null;photo.classList.remove('menu-photo');photo.src='/placeholder.webp'};const detail=element(row,'div');element(detail,'strong',item.name);element(detail,'div','น้ำหนัก '+(item.weight?item.weight+' กรัม':'รอยืนยัน'),'meta');element(row,'div',item.price?item.price+' บาท':'รอยืนยันราคา','menu-price');if(item.sample)element(detail,'div','ภาพจำลอง','note')});
  if(!rows.length)element(content,'p','ยังไม่มีเมนูในหมวดนี้');
@@ -151,13 +166,14 @@ function build(keep){
  const pages=[],cover=document.createElement('article');cover.className='book-page book-cover';cover.dataset.density='soft';
  const image=element(cover,'img');image.src='/cover.webp';image.alt="The Grand's Catalogue";const silver=element(cover,'span','','cover-cutlery');silver.setAttribute('aria-hidden','true');element(cover,'div','BREAKFAST AND LUNCH','cover-subtitle');pages.push(cover);
  let n=1;
+ pages.push(termsPage(terms[0],n++),termsPage(terms[1],n++));
  for(const group of (category==='ทุกหมวด'?groups:[category])){
  const rows=items.filter(i=>i.category===group&&i.active!==false);
  if(!rows.length){if(category!=='ทุกหมวด')pages.push(menuPage(group,[],n++));continue}
  for(let i=0;i<rows.length;i+=5)pages.push(menuPage(group,rows.slice(i,i+5),n++));
  if(!mobile&&Math.ceil(rows.length/5)%2)pages.push(menuPage(group,[],n++));
  }
- if(pages.length===1)pages.push(menuPage('เมนูอาหาร',[],n++));
+ if(pages.length===3)pages.push(menuPage('เมนูอาหาร',[],n++));
  if(!mobile&&pages.length%2)pages.push(menuPage('',[],n++));
  const back=document.createElement('article');back.className='book-page';back.dataset.density='soft';element(back,'div',"The Grand's",'book-content');pages.push(back);
  pageNodes=pages;
@@ -168,7 +184,7 @@ function build(keep){
  pageFlip.turnToPage(Math.min(old,pages.length-1));controls();
 }
 async function refresh(){
- try{const response=await fetch('/api/catalog');if(!response.ok)throw Error();const data=await response.json(),nextSignature=JSON.stringify(data);if(turning||signature===nextSignature)return;signature=nextSignature;items=data.items;groups=data.groups;if(category!=='ทุกหมวด'&&!groups.includes(category))category='ทุกหมวด';build(true)}
+ try{const response=await fetch('/api/catalog');if(!response.ok)throw Error();const data=await response.json(),nextSignature=JSON.stringify(data);if(turning||signature===nextSignature)return;signature=nextSignature;items=data.items;groups=data.groups;terms=Array.isArray(data.terms)?data.terms:['',''];if(category!=='ทุกหมวด'&&!groups.includes(category))category='ทุกหมวด';build(true)}
  catch{document.getElementById('status').textContent='กำลังเชื่อมต่อข้อมูล กรุณารอสักครู่'}
 }
 
@@ -275,14 +291,14 @@ function protectedCoverArea(event){
 // Native curls are allowed on interior sheets; cover gestures use our closing animation.
 window.addEventListener('mousedown',event=>{
  if(window.innerWidth<=650||!desktopBook.contains(event.target))return;
- if(protectedCoverArea(event)||event.target.closest('select,button,.menu-photo')){
+ if(protectedCoverArea(event)||event.target.closest('select,button,.menu-photo,.terms-copy')){
    event.stopImmediatePropagation();return;
  }
  nativeMouseDrag=true;
 },true);
 window.addEventListener('mousemove',event=>{
  if(window.innerWidth<=650||nativeMouseDrag||!pageFlip)return;
- if(protectedCoverArea(event)||event.target.closest?.('select,button,.menu-photo'))event.stopImmediatePropagation();
+ if(protectedCoverArea(event)||event.target.closest?.('select,button,.menu-photo,.terms-copy'))event.stopImmediatePropagation();
 },true);
 window.addEventListener('mouseup',event=>{
  if(window.innerWidth<=650)return;
@@ -291,7 +307,7 @@ window.addEventListener('mouseup',event=>{
 },true);
 window.addEventListener('blur',()=>{nativeMouseDrag=false;desktopGesture=null});
 desktopBook.addEventListener('pointerdown',event=>{
- if(event.pointerType!=='mouse'||window.innerWidth<=650||turning||event.target.closest('select,button,.menu-photo'))return;
+ if(event.pointerType!=='mouse'||window.innerWidth<=650||turning||event.target.closest('select,button,.menu-photo,.terms-copy'))return;
  if(!protectedCoverArea(event))return;
  const rect=desktopBook.getBoundingClientRect();
  desktopGesture={x:event.clientX,left:event.clientX<rect.left+rect.width/2};
@@ -315,7 +331,7 @@ desktopBook.addEventListener('pointerup',event=>{
 });
 desktopBook.addEventListener('pointercancel',()=>{desktopGesture=null});
 let swipeStart=null;
-document.getElementById('book').addEventListener('pointerdown',e=>{if(window.innerWidth>650||e.target.closest('select,button,.menu-photo')||turning)return;swipeStart={x:e.clientX,y:e.clientY}});
+document.getElementById('book').addEventListener('pointerdown',e=>{if(window.innerWidth>650||e.target.closest('select,button,.menu-photo,.terms-copy')||turning)return;swipeStart={x:e.clientX,y:e.clientY}});
 document.getElementById('book').addEventListener('pointerup',e=>{if(!swipeStart)return;const delta=e.clientX-swipeStart.x;swipeStart=null;if(Math.abs(delta)<40)return;if(delta>0)previousPage();else next.click()});
 document.onkeydown=e=>{if(e.target.tagName==='SELECT')return;if(e.key==='ArrowRight')next.click();if(e.key==='ArrowLeft')prev.click()};
 const viewport=window.visualViewport;
