@@ -162,7 +162,7 @@ function build(keep){
  const back=document.createElement('article');back.className='book-page';back.dataset.density='soft';element(back,'div',"The Grand's",'book-content');pages.push(back);
  pageNodes=pages;
  if(!pageFlip){
- pageFlip=new St.PageFlip(document.getElementById('book'),{width:mobile?window.innerWidth-16:470,height:mobile?window.innerHeight-82:660,size:mobile?'fixed':'stretch',minWidth:mobile?window.innerWidth-16:280,maxWidth:mobile?window.innerWidth-16:2000,minHeight:mobile?window.innerHeight-82:394,maxHeight:mobile?window.innerHeight-82:2000,showCover:true,usePortrait:true,drawShadow:true,maxShadowOpacity:.14,flippingTime:mobile?800:620,showPageCorners:true,clickEventForward:false,mobileScrollSupport:true,useMouseEvents:false,startPage:0});
+ pageFlip=new St.PageFlip(document.getElementById('book'),{width:mobile?window.innerWidth-16:470,height:mobile?window.innerHeight-82:660,size:mobile?'fixed':'stretch',minWidth:mobile?window.innerWidth-16:280,maxWidth:mobile?window.innerWidth-16:2000,minHeight:mobile?window.innerHeight-82:394,maxHeight:mobile?window.innerHeight-82:2000,showCover:true,usePortrait:true,drawShadow:true,maxShadowOpacity:.14,flippingTime:mobile?800:620,showPageCorners:true,clickEventForward:false,mobileScrollSupport:true,useMouseEvents:!mobile&&window.matchMedia('(any-pointer:fine)').matches,startPage:0});
  pageFlip.on('flip',controls);pageFlip.on('changeOrientation',()=>requestAnimationFrame(controls));pageFlip.on('changeState',e=>{turning=e.data!=='read';if(!mobile){document.getElementById('book').classList.toggle('opening-tablet',(e.data==='flipping'||e.data==='user_fold')&&pageFlip.getCurrentPageIndex()===0)}queuePaperStack();prev.disabled=turning||pageFlip.getCurrentPageIndex()===0;next.disabled=turning||pageFlip.getCurrentPageIndex()>=pageFlip.getPageCount()-2;if(!turning)controls()});pageFlip.loadFromHTML(pages);
  }else pageFlip.updateFromHtml(pages);
  pageFlip.turnToPage(Math.min(old,pages.length-1));controls();
@@ -264,9 +264,35 @@ function closeHardCover(){
 }
 closeBook.onclick=closeHardCover;
 const desktopBook=document.getElementById('book');
-let desktopGesture=null;
+let desktopGesture=null,nativeMouseDrag=false;
+function protectedCoverArea(event){
+ if(!pageFlip)return true;
+ const index=pageFlip.getCurrentPageIndex();
+ if(index===0)return true;
+ const rect=desktopBook.getBoundingClientRect();
+ return index<=2&&event.clientX<rect.left+rect.width/2;
+}
+// Native curls are allowed on interior sheets; cover gestures use our closing animation.
+window.addEventListener('mousedown',event=>{
+ if(window.innerWidth<=650||!desktopBook.contains(event.target))return;
+ if(protectedCoverArea(event)||event.target.closest('select,button,.menu-photo')){
+   event.stopImmediatePropagation();return;
+ }
+ nativeMouseDrag=true;
+},true);
+window.addEventListener('mousemove',event=>{
+ if(window.innerWidth<=650||nativeMouseDrag||!pageFlip)return;
+ if(protectedCoverArea(event)||event.target.closest?.('select,button,.menu-photo'))event.stopImmediatePropagation();
+},true);
+window.addEventListener('mouseup',event=>{
+ if(window.innerWidth<=650)return;
+ if(!nativeMouseDrag&&protectedCoverArea(event))event.stopImmediatePropagation();
+ nativeMouseDrag=false;
+},true);
+window.addEventListener('blur',()=>{nativeMouseDrag=false;desktopGesture=null});
 desktopBook.addEventListener('pointerdown',event=>{
  if(event.pointerType!=='mouse'||window.innerWidth<=650||turning||event.target.closest('select,button,.menu-photo'))return;
+ if(!protectedCoverArea(event))return;
  const rect=desktopBook.getBoundingClientRect();
  desktopGesture={x:event.clientX,left:event.clientX<rect.left+rect.width/2};
  desktopBook.setPointerCapture(event.pointerId);
