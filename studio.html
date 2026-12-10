@@ -44,6 +44,11 @@ li button.edit-action svg,li button.delete svg{display:block;width:20px;height:2
 /* Keep Thai text fields on the same font stack as their labels. */
 input,textarea,select{font:inherit}
 .variant-photo-wrap{position:relative;width:150px;margin:10px auto}.variant-photo-wrap .variant-preview{margin:0}.clear-variant-photo{position:absolute;right:-10px;top:-10px;width:28px;height:28px;padding:0;margin:0;border-radius:50%;display:grid;place-items:center;background:#80162a;color:#fff;font:23px/1 Arial;box-shadow:0 1px 5px #0003}
+.variant-file-row{display:flex;align-items:center;gap:9px;min-height:44px;margin-top:6px;padding:8px 10px;border:1px solid #d7c6b4;border-radius:5px;min-width:0;background:#fffdf7}
+.choose-variant-photo{flex:none;background:#f0e7da;color:#50232e;border:1px solid #cbb5a1;margin:0;padding:6px 10px;white-space:nowrap}
+.variant-file-name{min-width:0;overflow-wrap:anywhere;font-size:14px;color:#655e59}
+.variant-file-row .clear-variant-photo{position:static;flex:none;width:32px;height:32px;min-width:32px;padding:0;margin:0;background:transparent;color:#888;border:0;border-radius:0;box-shadow:none;font:25px/1 Arial}
+.variant-file-row .clear-variant-photo:hover{color:#555}
 </style><h1>The Grand's Studio</h1><p><a href="/" target="_blank">เปิดแคตตาล็อกลูกค้า</a></p><form id="loginForm"><label for="editorPassword">รหัสสำหรับผู้ดูแล</label><div class="password-field"><input type="password" id="editorPassword" autocomplete="current-password" required><button type="button" id="showPassword" aria-label="แสดงรหัส" aria-pressed="false" title="แสดงรหัส"><svg viewBox="0 0 28 24" width="27" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="eye-open"><path d="M2 13Q14 1 26 13Q14 25 2 13Z"/><circle cx="14" cy="13" r="5"/><circle cx="14" cy="13" r="2" fill="currentColor" stroke="none"/><path d="M6 4 5 2M14 3V1M22 4 23 2"/></g><g class="eye-closed"><path d="M3 7Q14 20 25 7M4 9 1 12M8 13 6 17M14 15V20M20 13 22 17M24 9 27 12"/></g></svg></button></div><button>เข้าสู่ Studio</button><span role="status" id="loginStatus"></span></form><div id="workspace" hidden><button id="addMenu">เพิ่มเมนู</button><dialog id="settings" aria-labelledby="heading"><form id="form"><div class="menu-form-body"><h2 id="heading">เพิ่มเมนู</h2><div class="menu-basics"><label for="dish">ชื่อเมนู</label><input id="dish" required maxlength="200"><label for="category">หมวดอาหาร</label><input id="category" list="cats" required maxlength="120"><datalist id="cats"></datalist><label for="variantTypeSelect">แยกเมนูนี้ตาม</label><select id="variantTypeSelect"><option value="size">ขนาด</option><option value="weight">น้ำหนัก</option><option value="packaging">บรรจุภัณฑ์</option><option value="custom">กำหนดเอง</option></select><label id="variantLabelWrap" hidden>ชื่อรูปแบบ<input id="variantLabelInput" maxlength="60" placeholder="เช่น รูปแบบการจัด"></label></div><div id="variantList"></div><button type="button" id="addVariant" aria-label="เพิ่มตัวเลือก" title="เพิ่มตัวเลือก">+</button><p id="variantError" role="status"></p></div><div class="menu-save-actions"><button type="button" id="cancel">ยกเลิก</button><button id="menuSave">บันทึก</button></div></form></dialog><dialog id="categorySettings"><form id="categoryForm"><h2>แก้ไขหมวดอาหาร</h2><label for="categoryName">ชื่อหมวด</label><input id="categoryName" required><p id="categoryError" role="status"></p><button>บันทึก</button><button type="button" id="cancelCategory">ยกเลิก</button></form></dialog><section><h2>เมนูในเล่ม</h2><ol id="list"></ol><span role="status" id="msg"></span></section><section><h2>หมวดอาหาร</h2><ol id="groupsList"></ol><input id="newCategory" placeholder="ชื่อหมวดใหม่"><button id="addGroup">เพิ่มหมวด</button></section>
 </div><script src="/sortable.min.js"></script><script>
 document.body.classList.add('signed-out');showPassword.onclick=()=>{const visible=editorPassword.type==='password';editorPassword.type=visible?'text':'password';showPassword.setAttribute('aria-pressed',String(visible));showPassword.setAttribute('aria-label',visible?'ซ่อนรหัส':'แสดงรหัส');showPassword.title=visible?'ซ่อนรหัส':'แสดงรหัส'};let terms=['',''],items=[],groups=[],editing=-1,revision=0,key=sessionStorage.grandsKey||location.hash.slice(1);if(location.hash){key=location.hash.slice(1);history.replaceState(null,'',location.pathname)}
@@ -219,15 +224,25 @@ function addDraftVariant(original={},open=true){
  const preview=document.createElement('img');preview.className='variant-preview';preview.src=original.image||'/placeholder.webp';preview.alt='รูปตัวเลือกนี้';preview.onerror=()=>{preview.onerror=null;preview.src='/placeholder.webp'};
  const photoWrap=document.createElement('div');photoWrap.className='variant-photo-wrap';photoWrap.append(preview);body.append(photoWrap);
  let imageRemoved=false;
- const clearPhoto=document.createElement('button');clearPhoto.type='button';clearPhoto.className='clear-variant-photo';clearPhoto.textContent='×';clearPhoto.setAttribute('aria-label','ลบรูปตัวเลือกนี้');clearPhoto.title='ลบรูป';clearPhoto.hidden=!original.image;photoWrap.append(clearPhoto);
- clearPhoto.onclick=()=>{imageRemoved=true;fields.photo.value='';preview.src='/placeholder.webp';clearPhoto.hidden=true};
-
  fields.photo=fieldFor(body,'รูปของตัวเลือกนี้','photo','file','',{accept:'image/png,image/jpeg,image/webp'});
+ fields.photo.hidden=true;
+ const fileRow=document.createElement('div');fileRow.className='variant-file-row';
+ const choosePhoto=document.createElement('button');choosePhoto.type='button';choosePhoto.className='choose-variant-photo';choosePhoto.textContent='เลือกไฟล์';choosePhoto.onclick=()=>fields.photo.click();
+ const photoName=document.createElement('span');photoName.className='variant-file-name';photoName.setAttribute('aria-live','polite');
+ const clearPhoto=document.createElement('button');clearPhoto.type='button';clearPhoto.className='clear-variant-photo';clearPhoto.textContent='×';clearPhoto.setAttribute('aria-label','ลบรูปตัวเลือกนี้');clearPhoto.title='ลบรูป';
+ fileRow.append(choosePhoto,photoName,clearPhoto);fields.photo.parentElement.append(fileRow);
+ function updatePhotoName(){
+  const file=fields.photo.files[0],hasPhoto=Boolean(file||(!imageRemoved&&original.image));
+  photoName.textContent=file?file.name:hasPhoto?(original.imageFileName||'รูปที่บันทึกไว้'):'ยังไม่ได้เลือกไฟล์';
+  photoName.title=photoName.textContent;clearPhoto.hidden=!hasPhoto;
+ }
+ clearPhoto.onclick=()=>{imageRemoved=true;fields.photo.value='';preview.src='/placeholder.webp';updatePhotoName()};
  fields.photo.addEventListener('change',()=>{
-  const file=fields.photo.files[0];if(!file){preview.src=(!imageRemoved&&original.image)||'/placeholder.webp';clearPhoto.hidden=imageRemoved||!original.image;return}
-  imageRemoved=false;clearPhoto.hidden=false;
-  const url=URL.createObjectURL(file);draftUrls.push(url);preview.src=url;
+  const file=fields.photo.files[0];if(!file){preview.src=(!imageRemoved&&original.image)||'/placeholder.webp';updatePhotoName();return}
+  imageRemoved=false;
+  const url=URL.createObjectURL(file);draftUrls.push(url);preview.src=url;updatePhotoName();
  });
+ updatePhotoName();
  fields.description=fieldFor(body,'รายละเอียด (ไม่บังคับ)','description','textarea',original.description,{rows:3,maxlength:1500});
  const fruit=document.createElement('details');fruit.className='variant-fruit-fields';
  const fruitSummary=document.createElement('summary');fruitSummary.textContent='ตัวเลือกเพิ่มเติม / หมายเหตุ (ไม่บังคับ)';fruit.append(fruitSummary);fruit.open=Boolean(original.fruitCount||original.fruitOptions||original.fruitNote||original.optionTitle||original.optionUnit);body.append(fruit);
@@ -310,6 +325,7 @@ form.onsubmit=async event=>{
    replacements.push({...old,productId,variantId:old.variantId||crypto.randomUUID(),...selectedVariantType(),name,category:group,size:f.size.value.trim(),price:f.price.value,weight:f.weight.value,
     description:f.description.value.trim(),newMenu:f.newMenu.checked,recommended:f.recommended.checked,active:f.active.checked,
     optionTitle:f.optionTitle.value.trim(),optionUnit:f.optionUnit.value.trim(),fruitCount:f.fruitCount.value,fruitOptions:f.fruitOptions.value.trim(),fruitNote:f.fruitNote.value.trim(),
+    imageFileName:file?file.name.slice(0,255):(draft.imageRemoved?'':old.imageFileName||''),
     image:file?await readPhoto(file):(draft.imageRemoved?'':old.image||''),sample:!file&&!draft.imageRemoved&&Boolean(old.sample)});
   }
   const positions=new Set(editingIndices),insertAt=editingIndices.length?Math.min(...editingIndices):items.length,nextItems=[];
