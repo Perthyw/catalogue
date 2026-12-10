@@ -57,17 +57,38 @@ function menuEntries(categoryFilter){
  });return Array.from(map.values());
 }
 function menuCountText(){return menuEntries().length+' เมนู · '+items.length+' ตัวเลือก'}
+async function fetchStudioCatalog(){
+ for(let attempt=0;attempt<3;attempt++){
+  try{
+   const response=await fetch('/api/catalog',{headers:{Authorization:'Bearer '+key},cache:'no-store'});
+   const text=await response.text();let data;
+   try{data=JSON.parse(text)}catch{
+    throw Object.assign(Error('ระบบส่งข้อมูลไม่สมบูรณ์ (HTTP '+response.status+')'),{status:response.status});
+   }
+   if(!response.ok)throw Object.assign(Error(data.error||'โหลดข้อมูลไม่ได้ (HTTP '+response.status+')'),{status:response.status});
+   if(!Array.isArray(data.items)||!Array.isArray(data.groups)||!Number.isSafeInteger(data.revision))throw Error('รูปแบบข้อมูลเมนูไม่ครบถ้วน');
+   return data;
+  }catch(error){
+   if(error.status===401||error.status===403)throw error;
+   if(attempt===2)throw error;
+   loginStatus.textContent='กำลังเชื่อมต่อใหม่ ('+(attempt+1)+'/2)';
+   await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)));
+  }
+ }
+}
 async function loadBook(){
  if(!key){loginForm.hidden=false;workspace.hidden=true;document.body.classList.add('signed-out');return}
  loginStatus.textContent='กำลังโหลดข้อมูล';
  try{
- const r=await fetch('/api/catalog',{headers:{Authorization:'Bearer '+key}});
- if(!r.ok){sessionStorage.removeItem('grandsKey');key='';loginForm.hidden=false;workspace.hidden=true;document.body.classList.add('signed-out');loginStatus.textContent=r.status===403?'รหัสไม่ถูกต้อง กรุณาลองอีกครั้ง':'โหลดข้อมูลไม่ได้ กรุณาลองอีกครั้ง';return}
- const d=await r.json();if(!Array.isArray(d.items)||!Array.isArray(d.groups))throw Error();
+ const d=await fetchStudioCatalog();
  sessionStorage.grandsKey=key;items=d.items;groups=d.groups;revision=d.revision;terms=Array.isArray(d.terms)?d.terms.map(cleanTermsHTML):['',''];rememberSavedImages();draw();addMenu.disabled=addGroup.disabled=false;loginForm.hidden=true;workspace.hidden=false;document.body.classList.remove('signed-out');editorPassword.value='';editorPassword.type='password';showPassword.setAttribute('aria-pressed','false');msg.textContent=menuCountText();
- }catch{workspace.hidden=true;document.body.classList.add('signed-out');loginForm.hidden=false;loginStatus.textContent='เชื่อมต่อข้อมูลไม่ได้ กรุณาลองอีกครั้ง'}
+ }catch(error){
+ workspace.hidden=true;document.body.classList.add('signed-out');loginForm.hidden=false;
+ if(error.status===401||error.status===403){sessionStorage.removeItem('grandsKey');key='';loginStatus.textContent='รหัสไม่ถูกต้อง กรุณาลองอีกครั้ง'}
+ else{loginStatus.textContent=(error.message||'เชื่อมต่อข้อมูลไม่ได้')+(error.status?' (HTTP '+error.status+')':'')+' — กดเข้าสู่ Studio เพื่อลองใหม่';}
 }
-loginForm.onsubmit=e=>{e.preventDefault();key=editorPassword.value.trim();loadBook()};
+}
+loginForm.onsubmit=e=>{e.preventDefault();key=editorPassword.value.trim()||key;loadBook()};
 let storedImagePositions=new Map();
 function rememberSavedImages(){
  storedImagePositions=new Map();
