@@ -186,12 +186,12 @@ function showProduct(item,focusSize=false){
   if(variant===item&&focusSize&&window.matchMedia('(any-pointer:fine)').matches)requestAnimationFrame(()=>button.focus({preventScroll:true}));
  });
  productWeight.hidden=!hasValue(item.weight);productWeight.textContent=hasValue(item.weight)?'น้ำหนัก '+item.weight+' กรัม':'';
- productDescription.hidden=!String(item.description||'').trim();productDescription.textContent=item.description||'';
+ productDescription.hidden=!String(item.description||'').trim();productDescription.textContent=String(item.description||'').trim()?'หมายเหตุ: '+item.description:'';
  const fruits=fruitChoices(item.fruitOptions);
  productFruitSection.hidden=!fruits.length&&!hasValue(item.fruitCount);
  productFruitHeading.textContent=menuOptionHeading(item);
  productFruits.replaceChildren();fruits.forEach(name=>element(productFruits,'span',name,'fruit-choice'));
- productFruitNote.hidden=!String(item.fruitNote||'').trim();productFruitNote.textContent=item.fruitNote||'';
+ productFruitNote.hidden=!String(item.fruitNote||'').trim();productFruitNote.textContent=String(item.fruitNote||'').trim()?'หมายเหตุ: '+item.fruitNote:'';
 }
 function openProduct(item,opener){
  photoOpener=opener;showProduct(item);if(!photoViewer.open)photoViewer.showModal();
