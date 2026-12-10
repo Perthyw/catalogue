@@ -126,6 +126,9 @@ main{height:100dvh;min-height:100dvh;padding:20px 56px 68px;justify-content:cent
 #book.left-corner-preview .book-page.--left:not(.book-cover):after{content:'';position:absolute;z-index:40;left:0;bottom:0;width:72px;height:72px;pointer-events:none;background:linear-gradient(45deg,#e7dcc5 0%,#fff9eb 47%,#bcae965c 49%,#f3ead7 51%,transparent 52%);filter:drop-shadow(3px -3px 3px #583b2526)}
 #book.left-corner-preview.corner-top .book-page.--left:not(.book-cover):after{top:0;bottom:auto;transform:scaleY(-1)}
 }
+.new-menu-ribbon{position:absolute;top:0;left:0;width:52px;height:52px;overflow:hidden;pointer-events:none;z-index:3;clip-path:polygon(0 0,100% 0,0 100%);background:#e31c23;color:white;font:12px/1 Arial,sans-serif;text-indent:-9999px;border-radius:5px 0 0 0}
+.new-menu-ribbon:after{content:'NEW';position:absolute;left:2px;top:15px;transform:rotate(-45deg);text-indent:0;letter-spacing:1px}
+.book-page .row .has-new-menu>.recommended-badge{top:auto;bottom:0}
 </style><main><div class="book-stage"><div id="book"></div></div><div class="controls"><button id="prev" disabled aria-label="ก่อนหน้า"><span aria-hidden="true">‹</span></button><button id="closeBook">close</button><button id="next" aria-label="ถัดไป"><span aria-hidden="true">›</span></button></div><p id="status" role="status" hidden></p></main><dialog id="photoViewer" aria-labelledby="productTitle"><div class="product-card"><button id="photoClose" aria-label="ปิดรายละเอียด">×</button><div id="photoCanvas"><img id="photoLarge" alt="" draggable="false"></div><div class="product-copy"><h2 id="productTitle"></h2><p id="productChoiceLabel" class="product-choice-label" hidden></p><div id="productSizes" class="product-sizes" role="group" aria-label="เลือกขนาด"></div><div id="productPrice" class="product-price"></div><p id="productWeight" class="product-weight" hidden></p><p id="productDescription" class="product-description" hidden></p><section id="productFruitSection" hidden><h3 id="productFruitHeading"></h3><div id="productFruits" class="fruit-options"></div></section><p id="productFruitNote" class="product-fruit-note" hidden></p></div></div></dialog><script src="/page-flip.browser.js"></script><script>
 
 const photoViewer=document.getElementById('photoViewer'),photoLarge=document.getElementById('photoLarge');
@@ -255,6 +258,7 @@ function menuPage(group,rows,number){
  photo.onclick=e=>{e.stopPropagation();if(!turning)openProduct(item,photo)};
  photo.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(!turning)openProduct(item,photo)}};
  photo.onerror=()=>{photo.onerror=null;photo.src='/placeholder.webp'};
+ if(item.newMenu===true){const ribbon=element(wrap,'span','NEW','new-menu-ribbon');ribbon.setAttribute('aria-label','เมนูใหม่');wrap.classList.add('has-new-menu')}
  if(item.recommended===true){const badge=element(wrap,'img','','recommended-badge');badge.src='/recommended-stars.svg';badge.alt='เมนูแนะนำ';badge.draggable=false}
  const detail=element(row,'div','','menu-row-copy');element(detail,'strong',item.name,'menu-name');
  if(item.size)element(detail,'div',item.size,'meta size-name');else if(hasValue(item.weight))element(detail,'div','น้ำหนัก '+item.weight+' กรัม','meta');
