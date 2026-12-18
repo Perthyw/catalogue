@@ -240,10 +240,10 @@ function menuOptionHeading(item){
 function fruitChoices(value){return String(value||'').split(/[\n,;]+/).map(s=>s.trim()).filter(Boolean)}
 function showProduct(item,focusSize=false){
  resetFoodZoom();
- photoLarge.src=item.image||'/placeholder.webp';photoLarge.alt=item.name+(item.size?' · '+item.size:'');
+ photoLarge.src=item.image||'/placeholder.webp';photoLarge.alt=item.name+(item.variantType!=='single'&&item.size?' · '+item.size:'');
  photoLarge.onerror=()=>{photoLarge.onerror=null;photoLarge.src='/placeholder.webp'};
  productTitle.textContent=item.name;paintPrice(productPrice,item.price);
- const variants=menuVariants(item);productSizes.replaceChildren();productSizes.hidden=variants.length===1&&!item.size;
+ const variants=menuVariants(item);productSizes.replaceChildren();productSizes.hidden=item.variantType==='single'||variants.length===1&&!item.size;
  productChoiceLabel.hidden=productSizes.hidden;productChoiceLabel.textContent=variantTypeLabel(item);productSizes.setAttribute('aria-label','เลือก'+variantTypeLabel(item));
  variants.forEach(variant=>{
   const button=element(productSizes,'button');button.type='button';button.className='size-choice';button.setAttribute('aria-pressed',String(variant===item));
@@ -318,7 +318,7 @@ function menuPage(group,rows,number){
  element(content,'h2',group);
  rows.forEach(item=>{
  const row=element(content,'div','','row'),wrap=element(row,'span','','menu-photo-wrap'),photo=element(wrap,'img','','menu-photo');
- photo.src=item.image||'/placeholder.webp';photo.alt=item.name+(item.size?' · '+item.size:'');photo.tabIndex=0;photo.setAttribute('role','button');
+ photo.src=item.image||'/placeholder.webp';photo.alt=item.name+(item.variantType!=='single'&&item.size?' · '+item.size:'');photo.tabIndex=0;photo.setAttribute('role','button');
  const variants=menuVariants(item),hasDetails=variants.length>1||hasValue(item.size)||String(item.description||'').trim()||hasValue(item.fruitCount)||String(item.fruitOptions||'').trim()||String(item.fruitNote||'').trim();
  photo.setAttribute('aria-label',(hasDetails?'ดูรายละเอียด ':'ดูรูป ')+photo.alt);
  photo.onclick=e=>{e.stopPropagation();if(!turning)openProduct(item,photo)};
@@ -327,7 +327,7 @@ function menuPage(group,rows,number){
  if(item.newMenu===true){const ribbon=element(wrap,'span','NEW','new-menu-ribbon');ribbon.setAttribute('aria-label','เมนูใหม่');wrap.classList.add('has-new-menu')}
  if(item.recommended===true){const badge=element(wrap,'img','','recommended-badge');badge.src='/recommended-stars.svg';badge.alt='เมนูแนะนำ';badge.draggable=false}
  const detail=element(row,'div','','menu-row-copy');element(detail,'strong',item.name,'menu-name');
- if(item.size)element(detail,'div',item.size,'meta size-name');else if(hasValue(item.weight))element(detail,'div','น้ำหนัก '+item.weight+' กรัม','meta');
+ if(item.variantType!=='single'&&item.size)element(detail,'div',item.size,'meta size-name');else if(hasValue(item.weight))element(detail,'div','น้ำหนัก '+item.weight+' กรัม','meta');
 
  if(hasValue(item.fruitCount))element(detail,'div',menuOptionHeading(item),'fruit-hint');
  const trigger=element(detail,'button',hasDetails?'ดูรายละเอียด ›':'ดูรูป ›','product-detail-trigger');trigger.type='button';trigger.setAttribute('aria-label',(hasDetails?'ดูรายละเอียด ':'ดูรูป ')+photo.alt);
