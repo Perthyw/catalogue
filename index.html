@@ -129,6 +129,22 @@ main{height:100dvh;min-height:100dvh;padding:20px 56px 68px;justify-content:cent
 .new-menu-ribbon{position:absolute;top:0;left:0;width:52px;height:52px;overflow:hidden;pointer-events:none;z-index:3;clip-path:polygon(0 0,100% 0,0 100%);background:#e31c23;color:white;font:12px/1 Arial,sans-serif;text-indent:-9999px;border-radius:5px 0 0 0}
 .new-menu-ribbon:after{content:'NEW';position:absolute;left:2px;top:15px;transform:rotate(-45deg);text-indent:0;letter-spacing:1px}
 .book-page .row .has-new-menu>.recommended-badge{top:auto;bottom:0}
+
+/* One outer curve for the cover, sheets, and their offset paper edges. */
+:root{--book-corner:12px;--book-spine-corner:3px}
+.book-cover,.rigid-closing-cover{border-radius:var(--book-spine-corner) var(--book-corner) var(--book-corner) var(--book-spine-corner);overflow:hidden}
+.book-cover>img{border-radius:inherit}
+.book-page:not(.book-cover).--left{border-radius:var(--book-corner) 0 0 var(--book-corner)}
+.book-page:not(.book-cover).--right{border-radius:0 var(--book-corner) var(--book-corner) 0}
+.book-stage:before,.book-stage.book-open:before{border-radius:var(--book-corner)}
+@media(min-width:651px){
+ .book-stage:not(.book-open):before{border-radius:var(--book-spine-corner) var(--book-corner) var(--book-corner) var(--book-spine-corner)}
+ .book-stage.book-open.paper-ready:after{border-radius:var(--book-corner) 0 0 var(--book-corner)}
+}
+@media(max-width:650px){
+ .book-page:not(.book-cover).--left,.book-page:not(.book-cover).--right{border-radius:var(--book-corner)}
+ .book-stage:not(.book-open):before{border-radius:var(--book-spine-corner) var(--book-corner) var(--book-corner) var(--book-spine-corner)}
+}
 </style><main><div class="book-stage"><div id="book"></div></div><div class="controls"><button id="prev" disabled aria-label="ก่อนหน้า"><span aria-hidden="true">‹</span></button><button id="closeBook">close</button><button id="next" aria-label="ถัดไป"><span aria-hidden="true">›</span></button></div><p id="status" role="status" hidden></p></main><dialog id="photoViewer" aria-labelledby="productTitle"><div class="product-card"><button id="photoClose" aria-label="ปิดรายละเอียด">×</button><div id="photoCanvas"><img id="photoLarge" alt="" draggable="false"></div><div class="product-copy"><h2 id="productTitle"></h2><p id="productChoiceLabel" class="product-choice-label" hidden></p><div id="productSizes" class="product-sizes" role="group" aria-label="เลือกขนาด"></div><div id="productPrice" class="product-price"></div><p id="productWeight" class="product-weight" hidden></p><p id="productDescription" class="product-description" hidden></p><section id="productFruitSection" hidden><h3 id="productFruitHeading"></h3><div id="productFruits" class="fruit-options"></div></section><p id="productFruitNote" class="product-fruit-note" hidden></p></div></div></dialog><script src="/page-flip.browser.js"></script><script>
 
 const photoViewer=document.getElementById('photoViewer'),photoLarge=document.getElementById('photoLarge');
