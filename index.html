@@ -151,10 +151,53 @@ main{height:100dvh;min-height:100dvh;padding:20px 56px 68px;justify-content:cent
  main{padding:8px 20px 82px 12px}
  .book-stage{width:100%;min-width:0}
 }
-</style><main><div class="book-stage"><div id="book"></div></div><div class="controls"><button id="prev" disabled aria-label="ก่อนหน้า"><span aria-hidden="true">‹</span></button><button id="closeBook">close</button><button id="next" aria-label="ถัดไป"><span aria-hidden="true">›</span></button></div><p id="status" role="status" hidden></p></main><dialog id="photoViewer" aria-labelledby="productTitle"><div class="product-card"><button id="photoClose" aria-label="ปิดรายละเอียด">×</button><div id="photoCanvas"><img id="photoLarge" alt="" draggable="false"></div><div class="product-copy"><h2 id="productTitle"></h2><p id="productChoiceLabel" class="product-choice-label" hidden></p><div id="productSizes" class="product-sizes" role="group" aria-label="เลือกขนาด"></div><div id="productPrice" class="product-price"></div><p id="productWeight" class="product-weight" hidden></p><p id="productDescription" class="product-description" hidden></p><section id="productFruitSection" hidden><h3 id="productFruitHeading"></h3><div id="productFruits" class="fruit-options"></div></section><p id="productFruitNote" class="product-fruit-note" hidden></p></div></div></dialog><script src="/page-flip.browser.js"></script><script>
+
+#photoCanvas{position:relative;overflow:hidden;touch-action:none;flex-shrink:0}
+#photoLarge{touch-action:none;transform-origin:center center}
+#photoResetZoom{position:absolute;right:8px;bottom:8px;z-index:2;min-height:36px;padding:6px 12px;background:#fffaf0ed;color:#781328;border:1px solid #cbb6a7;border-radius:18px;font:13px Tahoma,sans-serif}
+</style><main><div class="book-stage"><div id="book"></div></div><div class="controls"><button id="prev" disabled aria-label="ก่อนหน้า"><span aria-hidden="true">‹</span></button><button id="closeBook">close</button><button id="next" aria-label="ถัดไป"><span aria-hidden="true">›</span></button></div><p id="status" role="status" hidden></p></main><dialog id="photoViewer" aria-labelledby="productTitle"><div class="product-card"><button id="photoClose" aria-label="ปิดรายละเอียด">×</button><div id="photoCanvas"><img id="photoLarge" alt="" draggable="false"><button type="button" id="photoResetZoom" hidden>ขนาดเดิม</button></div><div class="product-copy"><h2 id="productTitle"></h2><p id="productChoiceLabel" class="product-choice-label" hidden></p><div id="productSizes" class="product-sizes" role="group" aria-label="เลือกขนาด"></div><div id="productPrice" class="product-price"></div><p id="productWeight" class="product-weight" hidden></p><p id="productDescription" class="product-description" hidden></p><section id="productFruitSection" hidden><h3 id="productFruitHeading"></h3><div id="productFruits" class="fruit-options"></div></section><p id="productFruitNote" class="product-fruit-note" hidden></p></div></div></dialog><script src="/page-flip.browser.js"></script><script>
 
 const photoViewer=document.getElementById('photoViewer'),photoLarge=document.getElementById('photoLarge');
 let photoOpener=null;
+
+const photoCanvas=document.getElementById('photoCanvas'),photoResetZoom=document.getElementById('photoResetZoom');
+let foodZoom={scale:1,x:0,y:0},foodGesture=null;
+function paintFoodZoom(){
+ const frame=photoCanvas.getBoundingClientRect();
+ const width=photoLarge.offsetWidth,height=photoLarge.offsetHeight;
+ const maxX=Math.max(0,(width*foodZoom.scale-frame.width)/2),maxY=Math.max(0,(height*foodZoom.scale-frame.height)/2);
+ foodZoom.x=Math.max(-maxX,Math.min(maxX,foodZoom.x));foodZoom.y=Math.max(-maxY,Math.min(maxY,foodZoom.y));
+ photoLarge.style.transform='translate('+foodZoom.x+'px,'+foodZoom.y+'px) scale('+foodZoom.scale+')';
+ photoResetZoom.hidden=foodZoom.scale<=1.01;
+}
+function resetFoodZoom(){
+ foodZoom={scale:1,x:0,y:0};foodGesture=null;photoLarge.style.transform='none';photoResetZoom.hidden=true;
+}
+function foodTouchState(touches){
+ if(touches.length>=2)return {x:(touches[0].clientX+touches[1].clientX)/2,y:(touches[0].clientY+touches[1].clientY)/2,distance:Math.hypot(touches[0].clientX-touches[1].clientX,touches[0].clientY-touches[1].clientY)};
+ return touches.length?{x:touches[0].clientX,y:touches[0].clientY,distance:0}:null;
+}
+function beginFoodGesture(event){
+ const point=foodTouchState(event.touches);if(!point)return;
+ const rect=photoLarge.getBoundingClientRect();
+ foodGesture={...point,scale:foodZoom.scale,panX:foodZoom.x,panY:foodZoom.y,cx:rect.left+rect.width/2-foodZoom.x,cy:rect.top+rect.height/2-foodZoom.y};
+}
+photoCanvas.addEventListener('touchstart',event=>{if(event.target.closest('button'))return;event.stopPropagation();beginFoodGesture(event)},{passive:true});
+photoCanvas.addEventListener('touchmove',event=>{
+ if(!foodGesture)return;event.preventDefault();event.stopPropagation();
+ const point=foodTouchState(event.touches);if(!point)return;
+ if(Boolean(point.distance)!==Boolean(foodGesture.distance)){beginFoodGesture(event);return}
+ const scale=point.distance?Math.max(1,Math.min(4,foodGesture.scale*point.distance/Math.max(1,foodGesture.distance))):foodGesture.scale;
+ const ratio=scale/foodGesture.scale;
+ foodZoom={scale,x:point.x-foodGesture.cx-(foodGesture.x-foodGesture.cx-foodGesture.panX)*ratio,y:point.y-foodGesture.cy-(foodGesture.y-foodGesture.cy-foodGesture.panY)*ratio};
+ paintFoodZoom();
+},{passive:false});
+for(const name of ['touchend','touchcancel'])photoCanvas.addEventListener(name,event=>{
+ event.stopPropagation();if(event.touches.length)beginFoodGesture(event);else{foodGesture=null;if(foodZoom.scale<1.02)resetFoodZoom()}
+},{passive:true});
+photoResetZoom.onclick=event=>{event.stopPropagation();resetFoodZoom()};
+window.addEventListener('resize',()=>{if(photoViewer.open)resetFoodZoom()});
+
 function hasValue(value){return value!==undefined&&value!==null&&String(value).trim()!==''}
 function variantTypeLabel(item){
  const type=item.variantType||(String(item.size||'').includes('กล่อง')?'packaging':/ปอนด์|กรัม|กิโล|กก\./.test(item.size||'')?'weight':'size');
@@ -196,6 +239,7 @@ function menuOptionHeading(item){
 
 function fruitChoices(value){return String(value||'').split(/[\n,;]+/).map(s=>s.trim()).filter(Boolean)}
 function showProduct(item,focusSize=false){
+ resetFoodZoom();
  photoLarge.src=item.image||'/placeholder.webp';photoLarge.alt=item.name+(item.size?' · '+item.size:'');
  photoLarge.onerror=()=>{photoLarge.onerror=null;photoLarge.src='/placeholder.webp'};
  productTitle.textContent=item.name;paintPrice(productPrice,item.price);
@@ -224,7 +268,7 @@ photoViewer.addEventListener('click',event=>{if(event.target===photoViewer)photo
 photoViewer.addEventListener('dblclick',event=>event.preventDefault());
 photoViewer.addEventListener('keydown',event=>event.stopPropagation());
 photoViewer.addEventListener('close',()=>{
- photoLarge.removeAttribute('src');
+ resetFoodZoom();photoLarge.removeAttribute('src');
  if(!window.matchMedia('(any-pointer:coarse)').matches&&photoOpener?.isConnected)photoOpener.focus({preventScroll:true});
  else document.activeElement?.blur();
 });
