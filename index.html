@@ -168,6 +168,10 @@ main{height:100dvh;min-height:100dvh;padding:20px 56px 68px;justify-content:cent
  .book-page .row .new-menu-ribbon{width:28px;height:28px;font-size:8px}
  .book-page .row .new-menu-ribbon:after{top:7px;left:0;letter-spacing:0}
 }
+@media(max-width:650px){
+ #book.mobile-turn-occluded{visibility:hidden}
+ .mobile-turn-leaf{position:absolute;z-index:20;pointer-events:none;backface-visibility:hidden}
+}
 </style><main><div class="book-stage"><div id="book"></div></div><div class="controls"><button id="prev" disabled aria-label="ก่อนหน้า"><span aria-hidden="true">‹</span></button><button id="closeBook">close</button><button id="next" aria-label="ถัดไป"><span aria-hidden="true">›</span></button></div><p id="status" role="status" hidden></p></main><dialog id="photoViewer" aria-labelledby="productTitle"><div class="product-card"><button id="photoClose" aria-label="ปิดรายละเอียด">×</button><div id="photoCanvas"><img id="photoLarge" alt="" draggable="false"><button type="button" id="photoResetZoom" hidden>ขนาดเดิม</button></div><div class="product-copy"><h2 id="productTitle"></h2><p id="productChoiceLabel" class="product-choice-label" hidden></p><div id="productSizes" class="product-sizes" role="group" aria-label="เลือกขนาด"></div><div id="productPrice" class="product-price"></div><p id="productWeight" class="product-weight" hidden></p><p id="productDescription" class="product-description" hidden></p><section id="productFruitSection" hidden><h3 id="productFruitHeading"></h3><div id="productFruits" class="fruit-options"></div></section><p id="productFruitNote" class="product-fruit-note" hidden></p></div></div></dialog><script src="/page-flip.browser.js"></script><script>
 
 const photoViewer=document.getElementById('photoViewer'),photoLarge=document.getElementById('photoLarge');
@@ -440,36 +444,66 @@ async function refresh(){
  catch{document.getElementById('status').textContent='กำลังเชื่อมต่อข้อมูล กรุณารอสักครู่'}
 }
 
-async function previousPage(){
- if(!pageFlip||turning||pageFlip.getCurrentPageIndex()===0)return;
- if(window.innerWidth>650){if(pageFlip.getCurrentPageIndex()<=2){closeTabletCover()}else{pageFlip.flipPrev('bottom')}return}
- const current=pageFlip.getCurrentPageIndex(),target=current-1;
- if(target===0){closeHardCover();return}
- turning=true;prev.disabled=next.disabled=true;
- await Promise.all(Array.from(document.querySelectorAll('#book img')).map(image=>image.decode?image.decode().catch(()=>{}):Promise.resolve()));
- const renderer=pageFlip.getRender(),start=renderer.startAnimation;
- let started=false;
- renderer.startAnimation=function(frames,duration,complete){
-   renderer.startAnimation=start;
-   const reversed=frames.slice().reverse();
-   started=true;
-   start.call(renderer,reversed,duration,()=>{
-     complete();
-     pageFlip.turnToPage(target);
-     turning=false;controls();
-   });
-   reversed[0]();
+function turnMobileMenu(target, direction){
+ const current = pageFlip.getCurrentPageIndex();
+ const page = pageNodes[current];
+ const stage = document.querySelector('.book-stage');
+ const book = document.getElementById('book');
+ const bounds = page.getBoundingClientRect();
+ const stageBounds = stage.getBoundingClientRect();
+ const leaf = page.cloneNode(true);
+ leaf.removeAttribute('style');
+ leaf.classList.remove('stf__item','--simple','--soft','--hard');
+ leaf.classList.add('mobile-turn-leaf');
+ leaf.setAttribute('aria-hidden','true');
+ leaf.inert = true;
+ Object.assign(leaf.style,{
+  left:(bounds.left-stageBounds.left)+'px',
+  top:(bounds.top-stageBounds.top)+'px',
+  width:bounds.width+'px',
+  height:bounds.height+'px',
+  transformOrigin:direction>0?'left center':'right center'
+ });
+ turning = true;
+ prev.disabled = next.disabled = true;
+ stage.append(leaf);
+ book.classList.add('mobile-turn-occluded');
+ const finish = () => {
+  pageFlip.turnToPage(target);
+  leaf.remove();
+  book.classList.remove('mobile-turn-occluded');
+  turning = false;
+  controls();
  };
- try{
-   pageFlip.turnToPage(target);
-   pageFlip.flipNext('bottom');
-   if(!started){renderer.startAnimation=start;pageFlip.turnToPage(current);turning=false;controls()}
- }catch(error){
-   renderer.startAnimation=start;pageFlip.turnToPage(current);turning=false;controls();
-   console.error(error);
+ if (window.matchMedia('(prefers-reduced-motion:reduce)').matches || !leaf.animate) {
+  finish();
+  return;
  }
+ const animation = leaf.animate([
+  {transform:'perspective(1100px) rotateY(0deg)'},
+  {transform:'perspective(1100px) rotateY('+(-direction*90)+'deg)'}
+ ],{duration:420,easing:'ease-in-out',fill:'forwards'});
+ animation.onfinish = animation.oncancel = finish;
 }
-prev.onclick=previousPage;next.onclick=()=>{if(!turning)pageFlip?.flipNext('bottom')};
+
+function previousPage(){
+ if(!pageFlip||turning||pageFlip.getCurrentPageIndex()===0)return;
+ if(window.innerWidth>650){
+  if(pageFlip.getCurrentPageIndex()<=2)closeTabletCover();
+  else pageFlip.flipPrev('bottom');
+  return;
+ }
+ const target=pageFlip.getCurrentPageIndex()-1;
+ if(target===0)closeHardCover();
+ else turnMobileMenu(target,-1);
+}
+prev.onclick=previousPage;
+next.onclick=()=>{
+ if(!pageFlip||turning)return;
+ const current=pageFlip.getCurrentPageIndex();
+ if(window.innerWidth<=650&&current>0)turnMobileMenu(current+1,1);
+ else pageFlip.flipNext('bottom');
+};
 function closeTabletCover(){
  if(!pageFlip||turning||pageFlip.getCurrentPageIndex()===0)return;
  const stage=document.querySelector('.book-stage');
@@ -599,6 +633,7 @@ desktopBook.addEventListener('pointerup',event=>{
 });
 desktopBook.addEventListener('pointercancel',()=>{desktopGesture=null});
 let swipeStart=null;
+document.getElementById('book').addEventListener('pointercancel',()=>{swipeStart=null});
 document.getElementById('book').addEventListener('pointerdown',e=>{if(window.innerWidth>650||e.target.closest('select,button,.menu-photo,.terms-copy,.menu-extra')||turning)return;swipeStart={x:e.clientX,y:e.clientY}});
 document.getElementById('book').addEventListener('pointerup',e=>{if(!swipeStart)return;const delta=e.clientX-swipeStart.x;swipeStart=null;if(Math.abs(delta)<40)return;if(delta>0)previousPage();else next.click()});
 document.onkeydown=e=>{if(e.target.tagName==='SELECT')return;if(e.key==='ArrowRight')next.click();if(e.key==='ArrowLeft')prev.click()};
