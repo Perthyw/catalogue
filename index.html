@@ -155,6 +155,19 @@ main{height:100dvh;min-height:100dvh;padding:20px 56px 68px;justify-content:cent
 #photoCanvas{position:relative;overflow:hidden;touch-action:none;flex-shrink:0}
 #photoLarge{touch-action:none;transform-origin:center center}
 #photoResetZoom{position:absolute;right:8px;bottom:8px;z-index:2;min-height:36px;padding:6px 12px;background:#fffaf0ed;color:#781328;border:1px solid #cbb6a7;border-radius:18px;font:13px Tahoma,sans-serif}
+
+.page-fit-probe{position:absolute;top:0;left:0;visibility:hidden;pointer-events:none}
+@media(min-width:651px) and (pointer:fine) and (hover:hover) and (max-height:780px),
+      (min-width:651px) and (max-width:1100px) and (pointer:fine) and (hover:hover){
+ .book-page .book-content{padding:16px}
+ .book-page h2{flex:none;margin:10px 0}
+ .book-page .row{flex:0 0 auto;min-height:52px;padding:5px 0;gap:8px;overflow:visible}
+ .book-page .row .menu-name{display:block;line-height:1.35;overflow-wrap:anywhere}
+ .book-page .row .menu-photo-wrap{height:42px;align-self:center}
+ .book-page .row .menu-photo-wrap>.recommended-badge{max-width:55%}
+ .book-page .row .new-menu-ribbon{width:28px;height:28px;font-size:8px}
+ .book-page .row .new-menu-ribbon:after{top:7px;left:0;letter-spacing:0}
+}
 </style><main><div class="book-stage"><div id="book"></div></div><div class="controls"><button id="prev" disabled aria-label="ก่อนหน้า"><span aria-hidden="true">‹</span></button><button id="closeBook">close</button><button id="next" aria-label="ถัดไป"><span aria-hidden="true">›</span></button></div><p id="status" role="status" hidden></p></main><dialog id="photoViewer" aria-labelledby="productTitle"><div class="product-card"><button id="photoClose" aria-label="ปิดรายละเอียด">×</button><div id="photoCanvas"><img id="photoLarge" alt="" draggable="false"><button type="button" id="photoResetZoom" hidden>ขนาดเดิม</button></div><div class="product-copy"><h2 id="productTitle"></h2><p id="productChoiceLabel" class="product-choice-label" hidden></p><div id="productSizes" class="product-sizes" role="group" aria-label="เลือกขนาด"></div><div id="productPrice" class="product-price"></div><p id="productWeight" class="product-weight" hidden></p><p id="productDescription" class="product-description" hidden></p><section id="productFruitSection" hidden><h3 id="productFruitHeading"></h3><div id="productFruits" class="fruit-options"></div></section><p id="productFruitNote" class="product-fruit-note" hidden></p></div></div></dialog><script src="/page-flip.browser.js"></script><script>
 
 const photoViewer=document.getElementById('photoViewer'),photoLarge=document.getElementById('photoLarge');
@@ -353,7 +366,48 @@ function trackPaperStack(){
 function queuePaperStack(){paperTrackUntil=performance.now()+900;if(!paperFrame)paperFrame=requestAnimationFrame(trackPaperStack)}
 window.addEventListener('resize',queuePaperStack);
 function controls(){document.getElementById('book').classList.remove('left-corner-preview','corner-top');queuePaperStack();const i=pageFlip.getCurrentPageIndex();document.getElementById('book').classList.toggle('closed-cover',i===0&&pageFlip.getOrientation()==='landscape');prev.disabled=i===0;next.disabled=i>=pageFlip.getPageCount()-2;next.innerHTML='<span aria-hidden="true">›</span>';document.querySelector('.book-stage').classList.toggle('book-open',i>0)}
+const compactDesktop = window.matchMedia('(min-width:651px) and (pointer:fine) and (hover:hover) and (max-height:780px), (min-width:651px) and (max-width:1100px) and (pointer:fine) and (hover:hover)');
+const bookStage = document.querySelector('.book-stage');
+
+function fitMenuPage(group, rows, offset, number) {
+ const batch = rows.slice(offset, offset + 5);
+ const page = menuPage(group, batch, number);
+ if (!compactDesktop.matches) return {page, count:batch.length};
+
+ const width = bookStage.clientWidth / 2;
+ page.classList.add('page-fit-probe');
+ page.style.width = width + 'px';
+ page.style.height = (width * 660 / 470) + 'px';
+ bookStage.append(page);
+ const content = page.querySelector('.book-content');
+ const footer = content.querySelector('footer');
+ const bottom = content.getBoundingClientRect().bottom - parseFloat(getComputedStyle(content).paddingBottom);
+ let count = batch.length;
+ while (count > 1 && footer.getBoundingClientRect().bottom > bottom + 0.5) {
+  footer.previousElementSibling.remove();
+  count--;
+ }
+ page.remove();
+ page.classList.remove('page-fit-probe');
+ page.style.removeProperty('width');
+ page.style.removeProperty('height');
+ return {page, count};
+}
+
+let compactWasActive = false;
+let pageFitResize;
+window.addEventListener('resize', () => {
+ if (!compactDesktop.matches && !compactWasActive) return;
+ clearTimeout(pageFitResize);
+ const refit = () => {
+  if (turning) { pageFitResize = setTimeout(refit, 120); return; }
+  if (pageFlip) build(true);
+ };
+ pageFitResize = setTimeout(refit, 180);
+});
+
 function build(keep){
+ compactWasActive = compactDesktop.matches;
  const old=keep&&pageFlip?pageFlip.getCurrentPageIndex():0;const mobile=window.innerWidth<=650;
  const pages=[],cover=document.createElement('article');cover.className='book-page book-cover';cover.dataset.density='soft';
  const image=element(cover,'img');image.src='/cover.webp';image.alt="The Grand's Catalogue";const silver=element(cover,'span','','cover-cutlery');silver.setAttribute('aria-hidden','true');element(cover,'div','BREAKFAST AND LUNCH','cover-subtitle');pages.push(cover);
@@ -362,8 +416,14 @@ function build(keep){
  for(const group of (category==='ทุกหมวด'?groups:[category])){
  const rows=catalogueRows(group);
  if(!rows.length){if(category!=='ทุกหมวด')pages.push(menuPage(group,[],n++));continue}
- for(let i=0;i<rows.length;i+=5)pages.push(menuPage(group,rows.slice(i,i+5),n++));
- if(!mobile&&Math.ceil(rows.length/5)%2)pages.push(menuPage(group,[],n++));
+ let groupPages = 0;
+ for (let offset = 0; offset < rows.length;) {
+  const {page, count} = fitMenuPage(group, rows, offset, n++);
+  pages.push(page);
+  offset += count;
+  groupPages++;
+ }
+ if (!mobile && groupPages % 2) pages.push(menuPage(group, [], n++));
  }
  if(pages.length===1)pages.push(menuPage('เมนูอาหาร',[],n++));
  if(!mobile&&pages.length%2)pages.push(menuPage('',[],n++));
