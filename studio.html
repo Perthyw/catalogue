@@ -1,7 +1,8 @@
 <!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>the grands studio</title><style>*{box-sizing:border-box}body{background:#f6f0e5;color:#50232e;font:16px Tahoma,sans-serif;max-width:760px;margin:auto;padding:24px}h1{font:italic 38px Georgia}form,section{background:#fffaf0;padding:20px;margin:18px 0;border:1px solid #dbcbba}label{display:block;margin:10px 0}input{display:block;width:100%;margin-top:5px;padding:8px}button{background:#80162a;color:white;border:0;padding:9px 14px;margin:3px;cursor:pointer;border-radius:4px;font:inherit}li{margin:0;padding:12px 0;border-bottom:1px solid #e3d5c5;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px}li button{width:auto;margin:3px}li .actions{display:flex;flex-wrap:wrap;justify-content:flex-end}button.pause{background:#796859}button.delete{background:#fff;color:#80162a;border:1px solid #80162a}ol{padding:0;list-style:none}p{line-height:1.6}dialog{width:min(460px,92vw);max-height:90vh;margin:auto;border:1px solid #cbb5a1;border-radius:16px;padding:0;background:#fffaf0}dialog::backdrop{background:#261b26a6}dialog form{border:0;margin:0}#selling,button.pause{display:inline-block;vertical-align:middle;appearance:none;width:52px;height:31px;padding:0;border:0;border-radius:22px;background:#48474c;position:relative;cursor:pointer}#selling:checked,button.pause[aria-checked=true]{background:#28c759}#selling:before,button.pause:before{content:'';position:absolute;top:3px;left:3px;background:white;width:25px;height:25px;border-radius:50%;transition:transform .18s}#selling:checked:before,button.pause[aria-checked=true]:before{transform:translateX(21px)}.actions{align-items:center}[hidden]{display:none!important}.password-field{display:flex;align-items:center;position:relative}.password-field input{padding-right:52px;margin:0;min-height:44px}.password-field button{position:absolute;right:5px;top:50%;transform:translateY(-50%);background:transparent;color:#80162a;padding:7px;border:0;margin:0;width:40px;height:36px;font-size:22px;display:grid;place-items:center}.eye{width:22px;height:14px;border:2px solid currentColor;border-radius:80% 10%;transform:rotate(45deg);display:block;position:relative}.eye:before{content:'';position:absolute;width:6px;height:6px;border:2px solid currentColor;border-radius:50%;top:2px;left:6px}.password-field button[aria-pressed=true] .eye:after{content:'';position:absolute;width:28px;height:2px;background:currentColor;top:5px;left:-5px}body.signed-out{max-width:470px;padding-top:12vh}body.signed-out h1{text-align:center}body.signed-out>p{display:none}#loginForm{border-radius:12px;box-shadow:0 14px 35px #5f253012}#loginForm>button{margin-top:18px}button:focus-visible{outline:3px solid #b68a54;outline-offset:3px}#addMenu{display:block;width:100%;min-height:52px;margin:20px 0;padding:14px 20px;font-size:18px;font-weight:bold;border-radius:6px}.password-field button{color:#4b4b4b}.eye-slash{display:block}#showPassword[aria-pressed=true] .eye-slash{display:none}#msg{display:block;margin-top:14px}.eye-open{display:none}#showPassword[aria-pressed=true] .eye-open{display:block}#showPassword[aria-pressed=true] .eye-closed{display:none}.pencil-icon{display:inline-block;transform:scaleX(-1)}.menu-sort-row{grid-template-columns:28px minmax(0,1fr) auto}.sort-handle{width:28px!important;height:36px;display:flex;flex-direction:column;justify-content:center;gap:4px;background:transparent;color:#776e67;padding:4px;margin:0!important;cursor:grab;touch-action:none}.sort-handle span{display:block;height:2px;width:19px;background:currentColor;border-radius:2px}.sort-handle:active{cursor:grabbing}.menu-sort-row.sorting{background:#f2e5d7;outline:1px solid #ba9b85;border-radius:5px}.menu-sort-row{user-select:none}@media(max-width:480px){.menu-sort-row{gap:8px}}.sort-placeholder{opacity:.3;background:#dbc8b0}.sort-selected{background:#f5e5d6}.sortable-fallback{box-shadow:0 8px 20px #55223833;background:#fff7ec;list-style:none;z-index:1000}button.delete{background:#80162a;color:#fff;border:0;min-width:44px;min-height:40px;display:inline-flex;align-items:center;justify-content:center}button.delete svg{display:block;flex-shrink:0}li button.edit-action,li button.delete{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:3px;border:0;border-radius:4px;background:#80162a;color:#fff;vertical-align:middle;flex:0 0 44px}
 li button.edit-action svg,li button.delete svg{display:block;width:20px;height:20px;flex:none}
 #groupsList li>div{display:flex;align-items:center;justify-content:flex-end;flex-wrap:nowrap}
-#list>.menu-group{display:block;border:0;padding:0;margin:22px 0}
+#list>.menu-group{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:start;border:0;padding:0;margin:22px 0}
+.menu-group>.category-sort-handle{margin-top:4px!important}
 .menu-group summary{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0;padding:10px 12px;background:#f0e4d6;color:#80162a;border-radius:4px;font-size:17px}
 .menu-group summary span{font-size:13px;font-weight:normal;white-space:nowrap}
 .menu-group ol{margin:0}
@@ -446,17 +447,34 @@ function draw(){
  }
  cats.replaceChildren();groups.forEach(g=>cats.append(new Option(g,g)));drawMenuList();
 }
+let categorySorting;
 function drawMenuList(){
+ categorySorting?.destroy();
+ categorySorting=null;
  list.replaceChildren();
  const query=normalizeMenuSearch(menuSearch.value),searching=Boolean(query),matches=searching?matchingMenuEntries(query):[];
  menuSearchStatus.hidden=!searching;
  menuSearchStatus.textContent=searching?(matches.length?'พบ '+matches.length+' เมนู':'ไม่พบเมนูที่ตรงกับคำค้น'):'';
  list.classList.toggle('search-results',searching);
  for(const group of (searching?[null]:groups)){
-  const entries=searching?matches:menuEntries(group);if(!entries.length)continue;
+  const entries=searching?matches:menuEntries(group);if(searching&&!entries.length)continue;
   let groupList=list;
   if(!searching){
-  const block=document.createElement('li');block.className='menu-group';
+  const block=document.createElement('li');block.className='menu-group';block.dataset.category=group;
+  const handle=document.createElement('button');
+  handle.type='button';handle.className='sort-handle category-sort-handle';
+  handle.setAttribute('aria-label','จัดลำดับหมวด '+group);handle.title='ลากเพื่อจัดลำดับหมวด';
+  handle.innerHTML='<span></span><span></span><span></span>';
+  handle.onkeydown=async event=>{
+   if(!['ArrowUp','ArrowDown'].includes(event.key))return;
+   event.preventDefault();
+   const from=groups.indexOf(group),to=from+(event.key==='ArrowUp'?-1:1);
+   if(to<0||to>=groups.length)return;
+   [groups[from],groups[to]]=[groups[to],groups[from]];
+   await save();
+   Array.from(list.children).find(row=>row.dataset.category===group)?.querySelector('.category-sort-handle')?.focus();
+  };
+  block.append(handle);
   const disclosure=document.createElement('details');disclosure.open=expandedMenuGroups.has(group);
   disclosure.addEventListener('toggle',()=>{if(disclosure.open)expandedMenuGroups.add(group);else expandedMenuGroups.delete(group)});
   const groupHeading=document.createElement('summary');groupHeading.textContent=group;
@@ -473,7 +491,17 @@ function drawMenuList(){
     if(!confirm('ลบ '+v.name+(entry.indices.length>1?' พร้อมทุกขนาด':'')+' ออกจากรายการหรือไม่'))return;
     const positions=new Set(entry.indices);items=items.filter((_,i)=>!positions.has(i));reset();save();
    }));li.append(actions);groupList.append(li);
-  });if(!searching)enableGroupSorting(groupList,group);
+  });if(!searching&&entries.length>1)enableGroupSorting(groupList,group);
+ }
+ if(!searching&&groups.length>1){
+  categorySorting=new Sortable(list,{
+   handle:'.category-sort-handle',draggable:'.menu-group',animation:160,forceFallback:true,fallbackOnBody:true,fallbackTolerance:3,scroll:true,scrollSensitivity:65,scrollSpeed:12,ghostClass:'sort-placeholder',chosenClass:'sort-selected',
+   onEnd:async event=>{
+    if(event.oldIndex===event.newIndex)return;
+    groups=Array.from(list.children,row=>row.dataset.category);
+    await save();
+   }
+  });
  }
 }
 function cleanTermsHTML(value){
