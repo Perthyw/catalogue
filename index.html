@@ -349,7 +349,7 @@ function menuPage(group,rows,number){
  for(const event of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend'])trigger.addEventListener(event,e=>e.stopPropagation());
  paintPrice(element(row,'div','','menu-price'),item.price);
  });
- if(!rows.length)element(content,'p','ยังไม่มีเมนูในหมวดนี้');
+ if(group&&!rows.length)element(content,'p','ยังไม่มีเมนูในหมวดนี้');
  element(content,'footer',String(number));return page;
 }
 
@@ -417,14 +417,11 @@ function build(keep){
  for(const group of (category==='ทุกหมวด'?groups:[category])){
  const rows=catalogueRows(group);
  if(!rows.length){if(category!=='ทุกหมวด')pages.push(menuPage(group,[],n++));continue}
- let groupPages = 0;
  for (let offset = 0; offset < rows.length;) {
   const {page, count} = fitMenuPage(group, rows, offset, n++);
   pages.push(page);
   offset += count;
-  groupPages++;
  }
- if (!mobile && groupPages % 2) pages.push(menuPage(group, [], n++));
  }
  if(pages.length===1)pages.push(menuPage('เมนูอาหาร',[],n++));
  if(!mobile&&pages.length%2)pages.push(menuPage('',[],n++));
