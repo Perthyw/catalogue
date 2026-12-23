@@ -94,12 +94,32 @@ export default {
    }
    const results=await env.DB.batch([
     env.DB.prepare('SELECT revision,groups_json FROM catalog_state WHERE id=1'),
-    env.DB.prepare('SELECT data_json FROM catalog_items ORDER BY position'),
+    env.DB.prepare(editor
+     ? 'SELECT data_json FROM catalog_items ORDER BY position'
+     : "SELECT data_json FROM catalog_items WHERE json_type(data_json, '$.active') IS NOT 'false' ORDER BY position"),
     env.DB.prepare('SELECT pages_json FROM catalog_terms WHERE id=1')
    ]);
-   const state=results[0].results[0],items=results[1].results.map(row=>JSON.parse(row.data_json));
+   const state=results[0].results[0],rows=results[1].results;
    const terms=results[2].results[0]?JSON.parse(results[2].results[0].pages_json).map(cleanTermsHTML):['',''];
-   return json({terms,revision:state.revision,groups:JSON.parse(state.groups_json),items:editor?items:items.filter(i=>i.active!==false)},200,editor?{}:{'Cache-Control':'public, max-age=0, s-maxage=60',Vary:'Authorization'});
+   const metadata=JSON.stringify({terms,revision:state.revision,groups:JSON.parse(state.groups_json)});
+   const headers={'Content-Type':'application/json','Cache-Control':editor?'no-store':'public, max-age=0, s-maxage=60',Vary:'Authorization'};
+   if(request.method==='HEAD')return new Response(null,{headers});
+   // Item JSON already contains the images. Send each row without reserializing it.
+   const encoder=new TextEncoder();
+   let index=0;
+   const body=new ReadableStream({
+    start(controller){controller.enqueue(encoder.encode(metadata.slice(0,-1)+',"items":['))},
+    pull(controller){
+     if(index===rows.length){
+      controller.enqueue(encoder.encode(']}'));
+      controller.close();
+      return;
+     }
+     if(index>0)controller.enqueue(encoder.encode(','));
+     controller.enqueue(encoder.encode(rows[index++].data_json));
+    }
+   });
+   return new Response(body,{headers});
   }catch(error){console.error('Catalogue database request failed');return json({error:'เชื่อมต่อข้อมูลไม่ได้ กรุณาลองใหม่'},503)}
  }
 };
