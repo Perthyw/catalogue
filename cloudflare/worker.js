@@ -25,6 +25,9 @@ function cleanTermsHTML(value){
 const json=(data,status=200,headers={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store',...headers}});
 const initialGroups=['อาหารกล่อง','อาหารเพื่อสุขภาพ','สลัด','ขนมไทย','เบเกอรี่','แซนวิช','ผลไม้','ชุดเบรก','เค้กผลไม้','ผลไม้อบแห้ง/ขนมทานเล่น'];
 function validOptionalText(value,max){return value===undefined||(typeof value==='string'&&value.length<=max)}
+function validImage(value){
+ return typeof value==='string'&&/^(\/img\/[1-4]\.webp$|data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$)/.test(value);
+}
 function validate(data){
  if(!(data?.terms===undefined||(Array.isArray(data.terms)&&data.terms.length===2&&data.terms.every(t=>typeof t==='string'&&t.length<=12000))))return false;
  if(!Number.isSafeInteger(data?.revision)||data.revision<0||!Array.isArray(data.groups)||data.groups.length>100||!data.groups.every(g=>typeof g==='string'&&g.trim()&&g.length<=120)||new Set(data.groups).size!==data.groups.length||!Array.isArray(data.items)||data.items.length>300)return false;
@@ -34,7 +37,8 @@ function validate(data){
   if((i.variantType!==undefined&&!['single','size','weight','packaging','custom'].includes(i.variantType))||!validOptionalText(i.variantLabel,60)||!validOptionalText(i.optionTitle,80)||!validOptionalText(i.optionUnit,30)||!validOptionalText(i.imageFileName,255)||!validOptionalText(i.description,1500)||!validOptionalText(i.size,80)||!validOptionalText(i.fruitOptions,1500)||!validOptionalText(i.fruitNote,500)||(i.recommended!==undefined&&typeof i.recommended!=='boolean')||(i.newMenu!==undefined&&typeof i.newMenu!=='boolean'))return false;
   if(i.fruitCount!==undefined&&i.fruitCount!==''&&!(typeof i.fruitCount==='number'||typeof i.fruitCount==='string'))return false;
   if(i.fruitCount!==undefined&&i.fruitCount!==''&&(!Number.isInteger(Number(i.fruitCount))||Number(i.fruitCount)<1||Number(i.fruitCount)>50))return false;
-  if(!(i.image==null||i.image===''||typeof i.image==='string'&&/^(\/img\/[1-4]\.webp$|data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$)/.test(i.image)))return false;
+  if(!(i.image==null||i.image===''||validImage(i.image)))return false;
+  if(i.gallery!==undefined&&(!Array.isArray(i.gallery)||i.gallery.length>2||!i.gallery.every(validImage)))return false;
   if(i.productId!==undefined||i.variantId!==undefined){
    if(typeof i.productId!=='string'||typeof i.variantId!=='string'||!/^[-A-Za-z0-9_]{1,80}$/.test(i.productId)||!/^[-A-Za-z0-9_]{1,80}$/.test(i.variantId)||ids.has(i.variantId))return false;
    ids.add(i.variantId);if(!products.has(i.productId))products.set(i.productId,[]);products.get(i.productId).push(i);
@@ -64,15 +68,26 @@ export default {
     let data;try{data=JSON.parse(text)}catch{return json({error:'ข้อมูลไม่ถูกต้อง'},400)}
     const current=await env.DB.prepare('SELECT revision FROM catalog_state WHERE id=1').first();
     if(data.revision!==current.revision)return json({error:'มีคนแก้ไขก่อนหน้า กรุณาโหลดหน้าใหม่'},409);
-    if(Array.isArray(data.items)&&data.items.some(item=>item?.image&&typeof item.image==='object')){
+    const isPhotoReference=value=>Boolean(value&&typeof value==='object');
+    if(Array.isArray(data.items)&&data.items.some(item=>isPhotoReference(item?.image)||(Array.isArray(item?.gallery)&&item.gallery.some(isPhotoReference)))){
       const stored=await env.DB.prepare('SELECT position,data_json FROM catalog_items ORDER BY position').all();
-      const images=new Map(stored.results.map(row=>[row.position,JSON.parse(row.data_json).image||'']));
+      const savedItems=new Map(stored.results.map(row=>[row.position,JSON.parse(row.data_json)]));
+      function resolvePhoto(value){
+        if(!isPhotoReference(value))return value;
+        const {storedPosition,storedGalleryIndex}=value;
+        if(!Number.isSafeInteger(storedPosition))return null;
+        const item=savedItems.get(storedPosition);
+        if(storedGalleryIndex===undefined)return item?.image||null;
+        if(!Number.isSafeInteger(storedGalleryIndex)||storedGalleryIndex<0)return null;
+        return item?.gallery?.[storedGalleryIndex]||null;
+      }
       for(const item of data.items){
-        if(item?.image&&typeof item.image==='object'){
-          const position=item.image.storedPosition;
-          if(!Number.isSafeInteger(position)||!images.has(position))return json({error:'รูปอ้างอิงไม่ถูกต้อง กรุณาโหลดข้อมูลใหม่'},400);
-          item.image=images.get(position);
+        if(!item)continue;
+        if(isPhotoReference(item.image)){
+          item.image=resolvePhoto(item.image);
+          if(!item.image)return json({error:'รูปอ้างอิงไม่ถูกต้อง กรุณาโหลดข้อมูลใหม่'},400);
         }
+        if(Array.isArray(item.gallery))item.gallery=item.gallery.map(resolvePhoto);
       }
     }
     if(!validate(data))return json({error:'ข้อมูลไม่ครบหรือรูปมีขนาดใหญ่เกินไป'},400);

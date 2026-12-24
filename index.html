@@ -169,10 +169,31 @@ main{height:100dvh;min-height:100dvh;padding:20px 56px 68px;justify-content:cent
 @media(max-width:650px){
  .mobile-incoming-page .book-content>*{visibility:hidden}
 }
-</style><main><div class="book-stage"><div id="book"></div></div><div class="controls"><button id="prev" disabled aria-label="ก่อนหน้า"><span aria-hidden="true">‹</span></button><button id="closeBook">close</button><button id="next" aria-label="ถัดไป"><span aria-hidden="true">›</span></button></div><p id="status" role="status" hidden></p></main><dialog id="photoViewer" aria-labelledby="productTitle"><div class="product-card"><button id="photoClose" aria-label="ปิดรายละเอียด">×</button><div id="photoCanvas"><img id="photoLarge" alt="" draggable="false"><button type="button" id="photoResetZoom" hidden>ขนาดเดิม</button></div><div class="product-copy"><h2 id="productTitle"></h2><p id="productChoiceLabel" class="product-choice-label" hidden></p><div id="productSizes" class="product-sizes" role="group" aria-label="เลือกขนาด"></div><div id="productPrice" class="product-price"></div><p id="productWeight" class="product-weight" hidden></p><p id="productDescription" class="product-description" hidden></p><section id="productFruitSection" hidden><h3 id="productFruitHeading"></h3><div id="productFruits" class="fruit-options"></div></section><p id="productFruitNote" class="product-fruit-note" hidden></p></div></div></dialog><script src="/page-flip.browser.js"></script><script>
+#photoGallery{text-align:center;margin:6px 0 12px}
+#photoGallery button{border:1px solid #cbb5a1;border-radius:6px;color:#781328;background:#fffaf0;min-width:38px;min-height:36px;cursor:pointer;font:inherit}
+#photoGallery button:disabled{opacity:.4;cursor:default}
+#photoGalleryCount{display:inline-block;min-width:64px}
+#photoGallery p{font-size:13px;margin:6px 0 0}
+</style><main><div class="book-stage"><div id="book"></div></div><div class="controls"><button id="prev" disabled aria-label="ก่อนหน้า"><span aria-hidden="true">‹</span></button><button id="closeBook">close</button><button id="next" aria-label="ถัดไป"><span aria-hidden="true">›</span></button></div><p id="status" role="status" hidden></p></main><dialog id="photoViewer" aria-labelledby="productTitle"><div class="product-card"><button id="photoClose" aria-label="ปิดรายละเอียด">×</button><div id="photoCanvas"><img id="photoLarge" alt="" draggable="false"><button type="button" id="photoResetZoom" hidden>ขนาดเดิม</button></div><div id="photoGallery" role="group" aria-label="รูปตัวอย่าง" hidden><button type="button" id="photoPrev" aria-label="รูปก่อนหน้า">‹</button><span id="photoGalleryCount" aria-live="polite"></span><button type="button" id="photoNext" aria-label="รูปถัดไป">›</button><p>ภาพตัวอย่างการตกแต่ง หน้าตาอาจแตกต่างกันในแต่ละชิ้น</p></div><div class="product-copy"><h2 id="productTitle"></h2><p id="productChoiceLabel" class="product-choice-label" hidden></p><div id="productSizes" class="product-sizes" role="group" aria-label="เลือกขนาด"></div><div id="productPrice" class="product-price"></div><p id="productWeight" class="product-weight" hidden></p><p id="productDescription" class="product-description" hidden></p><section id="productFruitSection" hidden><h3 id="productFruitHeading"></h3><div id="productFruits" class="fruit-options"></div></section><p id="productFruitNote" class="product-fruit-note" hidden></p></div></div></dialog><script src="/page-flip.browser.js"></script><script>
 
 const photoViewer=document.getElementById('photoViewer'),photoLarge=document.getElementById('photoLarge');
 let photoOpener=null;
+const photoGallery=document.getElementById('photoGallery'),photoPrev=document.getElementById('photoPrev'),photoNext=document.getElementById('photoNext'),photoGalleryCount=document.getElementById('photoGalleryCount');
+let galleryPhotos=[],galleryIndex=0,galleryAlt='',swipePhotoStart=null;
+function showGalleryPhoto(index){
+ if(index<0||index>=galleryPhotos.length)return;
+ galleryIndex=index;
+ resetFoodZoom();
+ photoLarge.onerror=()=>{photoLarge.onerror=null;photoLarge.src='/placeholder.webp'};
+ photoLarge.src=galleryPhotos[index];
+ photoLarge.alt=galleryAlt+(galleryPhotos.length>1?' · รูป '+(index+1):'');
+ photoGallery.hidden=galleryPhotos.length<2;
+ photoGalleryCount.textContent=(index+1)+' / '+galleryPhotos.length;
+ photoPrev.disabled=index===0;
+ photoNext.disabled=index===galleryPhotos.length-1;
+}
+photoPrev.onclick=()=>showGalleryPhoto(galleryIndex-1);
+photoNext.onclick=()=>showGalleryPhoto(galleryIndex+1);
 
 const photoCanvas=document.getElementById('photoCanvas'),photoResetZoom=document.getElementById('photoResetZoom');
 let foodZoom={scale:1,x:0,y:0},foodGesture=null;
@@ -196,7 +217,7 @@ function beginFoodGesture(event){
  const rect=photoLarge.getBoundingClientRect();
  foodGesture={...point,scale:foodZoom.scale,panX:foodZoom.x,panY:foodZoom.y,cx:rect.left+rect.width/2-foodZoom.x,cy:rect.top+rect.height/2-foodZoom.y};
 }
-photoCanvas.addEventListener('touchstart',event=>{if(event.target.closest('button'))return;event.stopPropagation();beginFoodGesture(event)},{passive:true});
+photoCanvas.addEventListener('touchstart',event=>{if(event.target.closest('button'))return;event.stopPropagation();swipePhotoStart=event.touches.length===1&&foodZoom.scale<=1.01&&galleryPhotos.length>1?foodTouchState(event.touches):null;beginFoodGesture(event)},{passive:true});
 photoCanvas.addEventListener('touchmove',event=>{
  if(!foodGesture)return;event.preventDefault();event.stopPropagation();
  const point=foodTouchState(event.touches);if(!point)return;
@@ -207,7 +228,15 @@ photoCanvas.addEventListener('touchmove',event=>{
  paintFoodZoom();
 },{passive:false});
 for(const name of ['touchend','touchcancel'])photoCanvas.addEventListener(name,event=>{
- event.stopPropagation();if(event.touches.length)beginFoodGesture(event);else{foodGesture=null;if(foodZoom.scale<1.02)resetFoodZoom()}
+ event.stopPropagation();
+ if(event.touches.length){beginFoodGesture(event);return}
+ const swipe=swipePhotoStart;swipePhotoStart=null;foodGesture=null;
+ if(foodZoom.scale<1.02)resetFoodZoom();
+ if(event.type==='touchend'&&swipe&&event.changedTouches.length===1){
+  const touch=event.changedTouches[0],dx=touch.clientX-swipe.x,dy=touch.clientY-swipe.y;
+  if(Math.abs(dx)>=45&&Math.abs(dx)>Math.abs(dy)*1.4)showGalleryPhoto(galleryIndex+(dx<0?1:-1));
+ }
+
 },{passive:true});
 photoResetZoom.onclick=event=>{event.stopPropagation();resetFoodZoom()};
 window.addEventListener('resize',()=>{if(photoViewer.open)resetFoodZoom()});
@@ -253,9 +282,11 @@ function menuOptionHeading(item){
 
 function fruitChoices(value){return String(value||'').split(/[\n,;]+/).map(s=>s.trim()).filter(Boolean)}
 function showProduct(item,focusSize=false){
- resetFoodZoom();
- photoLarge.src=item.image||'/placeholder.webp';photoLarge.alt=item.name+(item.variantType!=='single'&&item.size?' · '+item.size:'');
- photoLarge.onerror=()=>{photoLarge.onerror=null;photoLarge.src='/placeholder.webp'};
+ galleryPhotos=[item.image,...(item.gallery||[])].filter(Boolean);
+ if(!galleryPhotos.length)galleryPhotos=['/placeholder.webp'];
+ galleryAlt=item.name+(item.variantType!=='single'&&item.size?' · '+item.size:'');
+ swipePhotoStart=null;
+ showGalleryPhoto(0);
  productTitle.textContent=item.name;paintPrice(productPrice,item.price);
  const variants=menuVariants(item);productSizes.replaceChildren();productSizes.hidden=item.variantType==='single'||variants.length===1&&!item.size;
  productChoiceLabel.hidden=productSizes.hidden;productChoiceLabel.textContent=variantTypeLabel(item);productSizes.setAttribute('aria-label','เลือก'+variantTypeLabel(item));
@@ -333,7 +364,7 @@ function menuPage(group,rows,number){
  element(content,'h2',group);
  rows.forEach(item=>{
  const row=element(content,'div','','row'),wrap=element(row,'span','','menu-photo-wrap'),photo=element(wrap,'img','','menu-photo');
- photo.src=item.image||'/placeholder.webp';photo.alt=item.name+(item.variantType!=='single'&&item.size?' · '+item.size:'');photo.tabIndex=0;photo.setAttribute('role','button');
+ photo.src=item.image||item.gallery?.[0]||'/placeholder.webp';photo.alt=item.name+(item.variantType!=='single'&&item.size?' · '+item.size:'');photo.tabIndex=0;photo.setAttribute('role','button');
  const variants=menuVariants(item),hasDetails=variants.length>1||hasValue(item.size)||String(item.description||'').trim()||hasValue(item.fruitCount)||String(item.fruitOptions||'').trim()||String(item.fruitNote||'').trim();
  photo.setAttribute('aria-label',(hasDetails?'ดูรายละเอียด ':'ดูรูป ')+photo.alt);
  photo.onclick=e=>{e.stopPropagation();if(!turning)openProduct(item,photo)};

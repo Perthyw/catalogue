@@ -128,14 +128,16 @@ loginForm.onsubmit=e=>{e.preventDefault();key=editorPassword.value.trim()||key;l
 let storedImagePositions=new Map();
 function rememberSavedImages(){
  storedImagePositions=new Map();
- items.forEach((item,index)=>{if(item.image)storedImagePositions.set(item.image,index)});
+ items.forEach((item,index)=>{
+  if(item.image)storedImagePositions.set(item.image,{storedPosition:index});
+  (item.gallery||[]).forEach((image,slot)=>storedImagePositions.set(image,{storedPosition:index,storedGalleryIndex:slot}));
+ });
 }
 function itemsForSave(){
  return items.map(item=>{
-  if(item.image&&storedImagePositions.has(item.image)){
-   return {...item,image:{storedPosition:storedImagePositions.get(item.image)}};
-  }
-  return item;
+  const stored={...item,image:storedImagePositions.get(item.image)||item.image};
+  if(item.gallery?.length)stored.gallery=item.gallery.map(image=>storedImagePositions.get(image)||image);
+  return stored;
  });
 }
 async function save(){
@@ -299,7 +301,7 @@ function addDraftVariant(original={},open=true){
  const preview=document.createElement('img');preview.className='variant-preview';preview.src=original.image||'/placeholder.webp';preview.alt='รูปตัวเลือกนี้';preview.onerror=()=>{preview.onerror=null;preview.src='/placeholder.webp'};
  const photoWrap=document.createElement('div');photoWrap.className='variant-photo-wrap';photoWrap.append(preview);body.append(photoWrap);
  let imageRemoved=false;
- fields.photo=fieldFor(body,'รูปของตัวเลือกนี้','photo','file','',{accept:'image/png,image/jpeg,image/webp'});
+ fields.photo=fieldFor(body,'รูปหลัก','photo','file','',{accept:'image/png,image/jpeg,image/webp'});
  fields.photo.hidden=true;
  const fileRow=document.createElement('div');fileRow.className='variant-file-row';
  const choosePhoto=document.createElement('button');choosePhoto.type='button';choosePhoto.className='choose-variant-photo';choosePhoto.textContent='เลือกไฟล์';choosePhoto.onclick=()=>fields.photo.click();
@@ -318,6 +320,27 @@ function addDraftVariant(original={},open=true){
   const url=URL.createObjectURL(file);draftUrls.push(url);preview.src=url;updatePhotoName();
  });
  updatePhotoName();
+ const gallerySlots=Array.from({length:2},(_,index)=>{
+  const originalPhoto=original.gallery?.[index]||'';
+  const label=document.createElement('label');label.textContent='รูปตัวอย่าง '+(index+1)+' (ไม่บังคับ)';
+  const input=document.createElement('input');input.type='file';input.accept=fields.photo.accept;label.append(input);body.append(label);
+  const previewRow=document.createElement('div');previewRow.className='variant-file-row';body.append(previewRow);
+  const thumb=document.createElement('img');thumb.alt='รูปตัวอย่าง '+(index+1);thumb.width=64;thumb.height=64;thumb.style.objectFit='contain';
+  const clear=document.createElement('button');clear.type='button';clear.className='clear-variant-photo';clear.textContent='×';clear.setAttribute('aria-label','ลบรูปตัวอย่าง '+(index+1));
+  previewRow.append(thumb,clear);
+  let stored=originalPhoto;
+  function update(){
+   const file=input.files[0];
+   if(file){const url=URL.createObjectURL(file);draftUrls.push(url);thumb.src=url}
+   else if(stored)thumb.src=stored;
+   else thumb.removeAttribute('src');
+   previewRow.hidden=!file&&!stored;
+  }
+  input.onchange=update;
+  clear.onclick=()=>{stored='';input.value='';update()};
+  update();
+  return {input,get stored(){return stored}};
+ });
  fields.description=fieldFor(body,'คำอธิบายเมนู (ไม่บังคับ)','description','textarea',original.description,{rows:3,maxlength:1500});
  const fruit=document.createElement('details');fruit.className='variant-fruit-fields';
  const fruitSummary=document.createElement('summary');fruitSummary.textContent='ตัวเลือกเพิ่มเติม / หมายเหตุ (ไม่บังคับ)';fruit.append(fruitSummary);fruit.open=Boolean(original.fruitCount||original.fruitOptions||original.fruitNote||original.optionTitle||original.optionUnit);body.append(fruit);
@@ -360,7 +383,7 @@ function addDraftVariant(original={},open=true){
  fields.recommended=fieldFor(flags,'เมนูแนะนำ (Recommended)','recommended','checkbox',original.recommended===true);
  fields.active=fieldFor(flags,'เปิดขาย / แสดงในแคตตาล็อก','active','checkbox',original.active!==false);
  const remove=document.createElement('button');remove.type='button';remove.className='remove-variant';trashIcon(remove);remove.setAttribute('aria-label','ลบตัวเลือกนี้');remove.title='ลบตัวเลือกนี้';const tools=document.createElement('div');tools.className='variant-tools';tools.append(remove);body.prepend(tools);
- const draft={original,fields,panel,summary,primary,moveUp,moveDown,packagingSelect,remove,get imageRemoved(){return imageRemoved}};draftVariants.push(draft);variantList.append(panel);
+ const draft={original,fields,gallerySlots,panel,summary,primary,moveUp,moveDown,packagingSelect,remove,get imageRemoved(){return imageRemoved}};draftVariants.push(draft);variantList.append(panel);
  moveUp.onclick=()=>moveDraftVariant(draft,-1);moveDown.onclick=()=>moveDraftVariant(draft,1);
  fields.size.addEventListener('input',updateDraftLabels);fields.price.addEventListener('input',updateDraftLabels);
  remove.onclick=()=>{if(draftVariants.length<=1)return;if(!confirm('นำตัวเลือกนี้ออกจากเมนูเมื่อบันทึกหรือไม่'))return;draftVariants=draftVariants.filter(d=>d!==draft);panel.remove();updateDraftLabels()};
@@ -382,9 +405,9 @@ function beginMenuEdit(index=-1){
 addMenu.onclick=()=>beginMenuEdit();
 addVariant.onclick=()=>{draftVariants.forEach(d=>d.panel.open=false);const draft=addDraftVariant();draft?.fields.size.focus()};
 cancel.onclick=()=>settings.close();settings.addEventListener('close',revokeDraftUrls);
-async function readPhoto(file){
- const img=await createImageBitmap(file),scale=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement('canvas');
- c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close();return c.toDataURL('image/webp',.88);
+async function readPhoto(file,maxSide=900,quality=.88){
+ const img=await createImageBitmap(file),scale=Math.min(1,maxSide/Math.max(img.width,img.height)),c=document.createElement('canvas');
+ c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close();return c.toDataURL('image/webp',quality);
 }
 form.addEventListener('invalid',event=>{const panel=event.target.closest('.variant-editor');if(panel)panel.open=true},true);
 form.onsubmit=async event=>{
@@ -398,7 +421,8 @@ form.onsubmit=async event=>{
   const productId=editingProductId||crypto.randomUUID(),replacements=[];
   for(const draft of draftVariants){
    const f=draft.fields,old=draft.original,file=f.photo.files[0];
-   replacements.push({...old,productId,variantId:old.variantId||crypto.randomUUID(),...selectedVariantType(),name,category:group,size:variantTypeSelect.value==='single'?'':f.size.value.trim(),price:f.price.value,weight:f.weight.value,
+   const gallery=(await Promise.all(draft.gallerySlots.map(slot=>slot.input.files[0]?readPhoto(slot.input.files[0],750,.82):slot.stored))).filter(Boolean);
+   replacements.push({...old,gallery,productId,variantId:old.variantId||crypto.randomUUID(),...selectedVariantType(),name,category:group,size:variantTypeSelect.value==='single'?'':f.size.value.trim(),price:f.price.value,weight:f.weight.value,
     description:f.description.value.trim(),newMenu:f.newMenu.checked,recommended:f.recommended.checked,active:f.active.checked,
     optionTitle:f.optionTitle.value.trim(),optionUnit:f.optionUnit.value.trim(),fruitCount:f.fruitCount.value,fruitOptions:f.fruitOptions.value.trim(),fruitNote:f.fruitNote.value.trim(),
     imageFileName:file?file.name.slice(0,255):(draft.imageRemoved?'':old.imageFileName||''),
