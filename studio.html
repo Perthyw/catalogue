@@ -318,7 +318,7 @@ function addDraftVariant(original={},open=true){
   const url=URL.createObjectURL(file);draftUrls.push(url);preview.src=url;updatePhotoName();
  });
  updatePhotoName();
- fields.description=fieldFor(body,'รายละเอียด (ไม่บังคับ)','description','textarea',original.description,{rows:3,maxlength:1500});
+ fields.description=fieldFor(body,'คำอธิบายเมนู (ไม่บังคับ)','description','textarea',original.description,{rows:3,maxlength:1500});
  const fruit=document.createElement('details');fruit.className='variant-fruit-fields';
  const fruitSummary=document.createElement('summary');fruitSummary.textContent='ตัวเลือกเพิ่มเติม / หมายเหตุ (ไม่บังคับ)';fruit.append(fruitSummary);fruit.open=Boolean(original.fruitCount||original.fruitOptions||original.fruitNote||original.optionTitle||original.optionUnit);body.append(fruit);
 
@@ -354,7 +354,7 @@ function addDraftVariant(original={},open=true){
  preset.onchange=()=>applyOptionPreset();
  [fields.optionTitle,fields.optionUnit,fields.fruitCount].forEach(input=>input.addEventListener('input',updateOptionExample));
  applyOptionPreset(true);
- fields.fruitNote=fieldFor(fruit,'หมายเหตุเพิ่มเติม (ไม่บังคับ)','fruitNote','textarea',original.fruitNote,{rows:2,maxlength:500});
+ fields.fruitNote=fieldFor(fruit,'หมายเหตุเกี่ยวกับตัวเลือก (ไม่บังคับ)','fruitNote','textarea',original.fruitNote,{rows:2,maxlength:500});
  const flags=document.createElement('div');flags.className='variant-flags';body.append(flags);
  fields.newMenu=fieldFor(flags,'เมนูใหม่ (New Menu)','newMenu','checkbox',original.newMenu===true);
  fields.recommended=fieldFor(flags,'เมนูแนะนำ (Recommended)','recommended','checkbox',original.recommended===true);
