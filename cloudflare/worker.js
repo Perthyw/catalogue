@@ -69,9 +69,43 @@ function validate(data){
  }
  return true;
 }
+const publicPhotoPaths=['$.image','$.gallery[0]','$.gallery[1]'];
+const publicCache='public, max-age=60, s-maxage=60';
+function photoURL(revision,position,slot){
+ return '/api/catalog-photo?r='+revision+'&p='+position+'&s='+slot;
+}
+async function publicPhoto(request,env,url){
+ if(!['GET','HEAD'].includes(request.method))return json({error:'ไม่รองรับวิธีนี้'},405,{Allow:'GET, HEAD'});
+ const params=['r','p','s'].map(key=>url.searchParams.get(key));
+ if(params.some(value=>!value||!/^\d+$/.test(value)||!Number.isSafeInteger(Number(value))))return json({error:'ไม่พบรูป'},404);
+ const [revision,position,slot]=params.map(Number),path=publicPhotoPaths[slot];
+ if(!path)return json({error:'ไม่พบรูป'},404);
+ const row=await env.DB.prepare(`SELECT json_extract(items.data_json, ?) AS photo
+   FROM catalog_items AS items CROSS JOIN catalog_state AS state
+   WHERE items.position=? AND state.id=1 AND state.revision=?
+     AND json_type(items.data_json,'$.active') IS NOT 'false'`).bind(path,position,revision).first();
+ const photo=row?.photo;
+ if(typeof photo!=='string')return json({error:'ไม่พบรูป'},404);
+ if(/^\/img\/[1-4]\.webp$/.test(photo))return new Response(null,{status:302,headers:{Location:photo,'Cache-Control':publicCache}});
+ const match=/^data:(image\/(?:webp|jpeg|png));base64,/.exec(photo);
+ if(!match)return json({error:'ไม่พบรูป'},404);
+ let bytes=null;
+ if(request.method==='GET'){
+  const binary=atob(photo.slice(match[0].length));
+  bytes=new Uint8Array(binary.length);
+  for(let index=0;index<binary.length;index++)bytes[index]=binary.charCodeAt(index);
+ }
+ return new Response(bytes,{
+  headers:{'Content-Type':match[1],'Cache-Control':publicCache,'X-Content-Type-Options':'nosniff'}
+ });
+}
 export default {
  async fetch(request,env){
   const url=new URL(request.url);
+  if(url.pathname==='/api/catalog-photo'){
+   if(!env.DB)return json({error:'เชื่อมต่อข้อมูลไม่ได้'},503);
+   try{return await publicPhoto(request,env,url)}catch{return json({error:'โหลดรูปไม่ได้'},503)}
+  }
   if(url.pathname!='/api/catalog')return env.ASSETS.fetch(request);
   const auth=request.headers.get('Authorization');
   const editor=Boolean(env.GRANDS_EDITOR_KEY&&auth==='Bearer '+env.GRANDS_EDITOR_KEY);
@@ -124,15 +158,32 @@ export default {
     }
     return json({revision});
    }
+   const compact=!editor&&url.searchParams.get('view')==='menu';
+   const publishedRows="FROM catalog_items WHERE json_type(data_json, '$.active') IS NOT 'false' ORDER BY position";
    const results=await env.DB.batch([
     env.DB.prepare('SELECT revision,groups_json FROM catalog_state WHERE id=1'),
     env.DB.prepare(editor
      ? 'SELECT data_json FROM catalog_items ORDER BY position'
-     : "SELECT data_json FROM catalog_items WHERE json_type(data_json, '$.active') IS NOT 'false' ORDER BY position"),
+     : compact
+      ? `SELECT position,json_remove(data_json,'$.image','$.gallery') AS data_json,
+          COALESCE(length(json_extract(data_json,'$.image')),0)>0 AS has_image,
+          COALESCE(json_array_length(data_json,'$.gallery'),0) AS gallery_count ${publishedRows}`
+      : 'SELECT data_json '+publishedRows),
     env.DB.prepare('SELECT pages_json FROM catalog_terms WHERE id=1')
    ]);
    const state=results[0].results[0],rows=results[1].results;
    const terms=results[2].results[0]?JSON.parse(results[2].results[0].pages_json).map(cleanTermsHTML):['',''];
+   if(compact){
+    const items=rows.map(row=>{
+     const item=JSON.parse(row.data_json);
+     item.image=row.has_image?photoURL(state.revision,row.position,0):'';
+     item.gallery=Array.from({length:Math.min(2,row.gallery_count)},(_,index)=>photoURL(state.revision,row.position,index+1));
+     return item;
+    });
+    return request.method==='HEAD'
+     ?new Response(null,{headers:{'Content-Type':'application/json','Cache-Control':publicCache,Vary:'Authorization'}})
+     :json({terms,revision:state.revision,groups:JSON.parse(state.groups_json),items},200,{'Cache-Control':publicCache,Vary:'Authorization'});
+   }
    const metadata=JSON.stringify({terms,revision:state.revision,groups:JSON.parse(state.groups_json)});
    const headers={'Content-Type':'application/json','Cache-Control':editor?'no-store':'public, max-age=0, s-maxage=60',Vary:'Authorization'};
    if(request.method==='HEAD')return new Response(null,{headers});

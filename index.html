@@ -366,6 +366,7 @@ function menuPage(group,rows,number){
  element(content,'h2',group);
  rows.forEach(item=>{
  const row=element(content,'div','','row'),wrap=element(row,'span','','menu-photo-wrap'),photo=element(wrap,'img','','menu-photo');
+ photo.loading='lazy';photo.decoding='async';
  photo.src=item.image||item.gallery?.[0]||'/placeholder.webp';photo.alt=item.name+(item.variantType!=='single'&&item.size?' · '+item.size:'');photo.tabIndex=0;photo.setAttribute('role','button');
  const variants=menuVariants(item),hasDetails=variants.length>1||hasValue(item.size)||String(item.description||'').trim()||hasValue(item.fruitCount)||String(item.fruitOptions||'').trim()||String(item.fruitNote||'').trim();
  photo.setAttribute('aria-label',(hasDetails?'ดูรายละเอียด ':'ดูรูป ')+photo.alt);
@@ -477,7 +478,7 @@ function showCatalogueLoadError(){
 async function refresh(){
  catalogueStatus.textContent='กำลังโหลดรายการอาหาร…';catalogueStatus.hidden=false;
  try{
-  const response=await fetch('/api/catalog',{signal:AbortSignal.timeout?.(25000)});
+  const response=await fetch('/api/catalog?view=menu',{signal:AbortSignal.timeout?.(25000)});
   if(!response.ok)throw Error('catalogue request');
   const data=await response.json();
   if(!Array.isArray(data.items)||!Array.isArray(data.groups))throw Error('catalogue data');
