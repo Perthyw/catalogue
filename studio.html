@@ -170,7 +170,7 @@ async function save(){
   retry.textContent='ลองบันทึกอีกครั้ง';
   retry.onclick=save;
   msg.append(retry);
-  alert(error.message);
+  msg.prepend(document.createTextNode(error.message+' '));
  }finally{
   document.body.inert=false;
  }

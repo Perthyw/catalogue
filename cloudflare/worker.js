@@ -28,6 +28,25 @@ function validOptionalText(value,max){return value===undefined||(typeof value===
 function validImage(value){
  return typeof value==='string'&&/^(\/img\/[1-4]\.webp$|data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$)/.test(value);
 }
+function isPhotoReference(value){return Boolean(value&&typeof value==='object')}
+function validPhoto(value){
+ if(!isPhotoReference(value))return validImage(value);
+ return Number.isSafeInteger(value.storedPosition)&&value.storedPosition>=0&&
+  (value.storedGalleryIndex===undefined||[0,1].includes(value.storedGalleryIndex));
+}
+function stagePhotoRow(item,position){
+ // Resolve saved photo references in D1, before modifying the live rows.
+ let expression='?';
+ const values=[position,JSON.stringify(item)];
+ const photos=[['$.image',item.image],...(item.gallery||[]).map((value,index)=>['$.gallery['+index+']',value])];
+ for(const [path,photo] of photos){
+  if(!isPhotoReference(photo))continue;
+  const source=photo.storedGalleryIndex===undefined?'$.image':'$.gallery['+photo.storedGalleryIndex+']';
+  expression="json_set("+expression+", ?, COALESCE((SELECT NULLIF(json_extract(data_json, ?),'') FROM catalog_items WHERE position=?),json('{}')))";
+  values.push(path,source,photo.storedPosition);
+ }
+ return {sql:'(?,'+expression+')',values};
+}
 function validate(data){
  if(!(data?.terms===undefined||(Array.isArray(data.terms)&&data.terms.length===2&&data.terms.every(t=>typeof t==='string'&&t.length<=12000))))return false;
  if(!Number.isSafeInteger(data?.revision)||data.revision<0||!Array.isArray(data.groups)||data.groups.length>100||!data.groups.every(g=>typeof g==='string'&&g.trim()&&g.length<=120)||new Set(data.groups).size!==data.groups.length||!Array.isArray(data.items)||data.items.length>300)return false;
@@ -37,8 +56,8 @@ function validate(data){
   if((i.variantType!==undefined&&!['single','size','weight','packaging','custom'].includes(i.variantType))||!validOptionalText(i.variantLabel,60)||!validOptionalText(i.optionTitle,80)||!validOptionalText(i.optionUnit,30)||!validOptionalText(i.imageFileName,255)||!validOptionalText(i.description,1500)||!validOptionalText(i.size,80)||!validOptionalText(i.fruitOptions,1500)||!validOptionalText(i.fruitNote,500)||(i.recommended!==undefined&&typeof i.recommended!=='boolean')||(i.newMenu!==undefined&&typeof i.newMenu!=='boolean'))return false;
   if(i.fruitCount!==undefined&&i.fruitCount!==''&&!(typeof i.fruitCount==='number'||typeof i.fruitCount==='string'))return false;
   if(i.fruitCount!==undefined&&i.fruitCount!==''&&(!Number.isInteger(Number(i.fruitCount))||Number(i.fruitCount)<1||Number(i.fruitCount)>50))return false;
-  if(!(i.image==null||i.image===''||validImage(i.image)))return false;
-  if(i.gallery!==undefined&&(!Array.isArray(i.gallery)||i.gallery.length>2||!i.gallery.every(validImage)))return false;
+  if(!(i.image==null||i.image===''||validPhoto(i.image)))return false;
+  if(i.gallery!==undefined&&(!Array.isArray(i.gallery)||i.gallery.length>2||!i.gallery.every(validPhoto)))return false;
   if(i.productId!==undefined||i.variantId!==undefined){
    if(typeof i.productId!=='string'||typeof i.variantId!=='string'||!/^[-A-Za-z0-9_]{1,80}$/.test(i.productId)||!/^[-A-Za-z0-9_]{1,80}$/.test(i.variantId)||ids.has(i.variantId))return false;
    ids.add(i.variantId);if(!products.has(i.productId))products.set(i.productId,[]);products.get(i.productId).push(i);
@@ -68,40 +87,38 @@ export default {
     let data;try{data=JSON.parse(text)}catch{return json({error:'ข้อมูลไม่ถูกต้อง'},400)}
     const current=await env.DB.prepare('SELECT revision FROM catalog_state WHERE id=1').first();
     if(data.revision!==current.revision)return json({error:'มีคนแก้ไขก่อนหน้า กรุณาโหลดหน้าใหม่'},409);
-    const isPhotoReference=value=>Boolean(value&&typeof value==='object');
-    if(Array.isArray(data.items)&&data.items.some(item=>isPhotoReference(item?.image)||(Array.isArray(item?.gallery)&&item.gallery.some(isPhotoReference)))){
-      const stored=await env.DB.prepare('SELECT position,data_json FROM catalog_items ORDER BY position').all();
-      const savedItems=new Map(stored.results.map(row=>[row.position,JSON.parse(row.data_json)]));
-      function resolvePhoto(value){
-        if(!isPhotoReference(value))return value;
-        const {storedPosition,storedGalleryIndex}=value;
-        if(!Number.isSafeInteger(storedPosition))return null;
-        const item=savedItems.get(storedPosition);
-        if(storedGalleryIndex===undefined)return item?.image||null;
-        if(!Number.isSafeInteger(storedGalleryIndex)||storedGalleryIndex<0)return null;
-        return item?.gallery?.[storedGalleryIndex]||null;
-      }
-      for(const item of data.items){
-        if(!item)continue;
-        if(isPhotoReference(item.image)){
-          item.image=resolvePhoto(item.image);
-          if(!item.image)return json({error:'รูปอ้างอิงไม่ถูกต้อง กรุณาโหลดข้อมูลใหม่'},400);
-        }
-        if(Array.isArray(item.gallery))item.gallery=item.gallery.map(resolvePhoto);
-      }
-    }
     if(!validate(data))return json({error:'ข้อมูลไม่ครบหรือรูปมีขนาดใหญ่เกินไป'},400);
     const revision=data.revision+1,commands=[
       env.DB.prepare('INSERT INTO catalog_revisions (revision) VALUES (?)').bind(revision),
       env.DB.prepare('UPDATE catalog_state SET revision=?, groups_json=? WHERE id=1').bind(revision,JSON.stringify(data.groups)),
-      env.DB.prepare('DELETE FROM catalog_items')
+      env.DB.prepare(`CREATE TABLE IF NOT EXISTS catalog_save_stage (
+        position INTEGER PRIMARY KEY,
+        data_json TEXT NOT NULL CHECK (
+          length(CAST(data_json AS BLOB))<1500000
+          AND json_type(data_json,'$.image') IS NOT 'object'
+          AND json_type(data_json,'$.gallery[0]') IS NOT 'object'
+          AND json_type(data_json,'$.gallery[1]') IS NOT 'object'
+        )
+      )`),
+      env.DB.prepare('DELETE FROM catalog_save_stage')
     ];
     if(data.terms!==undefined)commands.push(env.DB.prepare('INSERT INTO catalog_terms (id,pages_json) VALUES (1,?) ON CONFLICT(id) DO UPDATE SET pages_json=excluded.pages_json').bind(JSON.stringify(data.terms.map(cleanTermsHTML))));
-    for(let offset=0;offset<data.items.length;offset+=40){
-      const rows=data.items.slice(offset,offset+40);
-      commands.push(env.DB.prepare('INSERT INTO catalog_items (position,data_json) VALUES '+rows.map(()=>'(?,?)').join(',')).bind(...rows.flatMap((item,index)=>[offset+index,JSON.stringify(item)])));
+    // At most eleven bound values per item, below D1's limit of 100 per statement.
+    const batchSize=8;
+    for(let offset=0;offset<data.items.length;offset+=batchSize){
+      const rows=data.items.slice(offset,offset+batchSize).map((item,index)=>stagePhotoRow(item,offset+index));
+      commands.push(env.DB.prepare('INSERT INTO catalog_save_stage (position,data_json) VALUES '+rows.map(row=>row.sql).join(',')).bind(...rows.flatMap(row=>row.values)));
     }
+    commands.push(
+      env.DB.prepare(`INSERT INTO catalog_items (position,data_json)
+        SELECT position,data_json FROM catalog_save_stage WHERE 1
+        ON CONFLICT(position) DO UPDATE SET data_json=excluded.data_json
+        WHERE catalog_items.data_json<>excluded.data_json`),
+      env.DB.prepare('DELETE FROM catalog_items WHERE position>=?').bind(data.items.length),
+      env.DB.prepare('DELETE FROM catalog_save_stage')
+    );
     try{await env.DB.batch(commands)}catch(error){
+      if(String(error).includes('CHECK constraint'))return json({error:'รูปที่อ้างอิงไม่พร้อมใช้งาน หรือรูปของเมนูนี้มีขนาดรวมใหญ่เกินไป'},400);
       if(String(error).includes('UNIQUE'))return json({error:'มีคนแก้ไขก่อนหน้า กรุณาโหลดหน้าใหม่'},409);
       throw error;
     }

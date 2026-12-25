@@ -318,7 +318,7 @@ photoViewer.addEventListener('close',()=>{
  if(!window.matchMedia('(any-pointer:coarse)').matches&&photoOpener?.isConnected)photoOpener.focus({preventScroll:true});
  else document.activeElement?.blur();
 });
-let pageNodes=[],pageFlip,items=[],groups=[],terms=['',''],category='ทุกหมวด',signature='',turning=false;
+let pageNodes=[],pageFlip,items=[],groups=[],terms=['',''],category='ทุกหมวด',signature=null,turning=false;
 function element(parent,tag,text,cls){const node=document.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;parent.append(node);return node}
 function cleanTermsHTML(value){
  const colors={red:['#80162a','rgb(128, 22, 42)'],white:['#ffffff','rgb(255, 255, 255)'],black:['#000000','rgb(0, 0, 0)'],green:['#bce8b5','rgb(188, 232, 181)'],yellow:['#ffe7a0','rgb(255, 231, 160)'],rose:['#f4a6a6','rgb(244, 166, 166)']};
@@ -398,7 +398,7 @@ function trackPaperStack(){
 }
 function queuePaperStack(){paperTrackUntil=performance.now()+900;if(!paperFrame)paperFrame=requestAnimationFrame(trackPaperStack)}
 window.addEventListener('resize',queuePaperStack);
-function controls(){queuePaperStack();const i=pageFlip.getCurrentPageIndex();document.getElementById('book').classList.toggle('closed-cover',i===0&&pageFlip.getOrientation()==='landscape');prev.disabled=i===0;next.disabled=i>=pageFlip.getPageCount()-2;next.innerHTML='<span aria-hidden="true">›</span>';document.querySelector('.book-stage').classList.toggle('book-open',i>0)}
+function controls(){queuePaperStack();const i=pageFlip.getCurrentPageIndex();document.getElementById('book').classList.toggle('closed-cover',i===0&&pageFlip.getOrientation()==='landscape');prev.disabled=i===0;next.disabled=signature===null||i>=pageFlip.getPageCount()-2;next.innerHTML='<span aria-hidden="true">›</span>';document.querySelector('.book-stage').classList.toggle('book-open',i>0)}
 const compactDesktop = window.matchMedia('(min-width:651px) and (pointer:fine) and (hover:hover) and (max-height:780px), (min-width:651px) and (max-width:1100px) and (pointer:fine) and (hover:hover)');
 const bookStage = document.querySelector('.book-stage');
 
@@ -465,9 +465,27 @@ function build(keep){
  }else pageFlip.updateFromHtml(pages);
  pageFlip.turnToPage(Math.min(old,pages.length-1));controls();
 }
+const catalogueStatus=document.getElementById('status');
+function showCatalogueLoadError(){
+ catalogueStatus.replaceChildren(document.createTextNode('โหลดรายการอาหารไม่ได้ '));
+ const retry=document.createElement('button');
+ retry.type='button';retry.textContent='ลองใหม่';retry.onclick=refresh;
+ catalogueStatus.append(retry);catalogueStatus.hidden=false;
+}
 async function refresh(){
- try{const response=await fetch('/api/catalog');if(!response.ok)throw Error();const data=await response.json(),nextSignature=JSON.stringify(data);if(turning||signature===nextSignature)return;signature=nextSignature;items=data.items;groups=data.groups;terms=Array.isArray(data.terms)?data.terms:['',''];if(category!=='ทุกหมวด'&&!groups.includes(category))category='ทุกหมวด';build(true)}
- catch{document.getElementById('status').textContent='กำลังเชื่อมต่อข้อมูล กรุณารอสักครู่'}
+ catalogueStatus.textContent='กำลังโหลดรายการอาหาร…';catalogueStatus.hidden=false;
+ try{
+  const response=await fetch('/api/catalog',{signal:AbortSignal.timeout(25000)});
+  if(!response.ok)throw Error('catalogue request');
+  const data=await response.json();
+  if(!Array.isArray(data.items)||!Array.isArray(data.groups))throw Error('catalogue data');
+  if(signature!==data.revision){
+   items=data.items;groups=data.groups;terms=Array.isArray(data.terms)?data.terms:['',''];
+   if(category!=='ทุกหมวด'&&!groups.includes(category))category='ทุกหมวด';
+   build(true);signature=data.revision;controls();
+  }
+  catalogueStatus.hidden=true;
+ }catch{showCatalogueLoadError()}
 }
 
 async function previousPage(){
@@ -505,7 +523,7 @@ function clearIncomingMobilePage(){
 }
 prev.onclick=previousPage;
 next.onclick=()=>{
- if(!pageFlip||turning)return;
+ if(!pageFlip||turning||signature===null)return;
  const index=pageFlip.getCurrentPageIndex();
  if(window.innerWidth<=650&&index>0){
   incomingMobilePage=pageNodes[index+1];
@@ -650,5 +668,9 @@ function restoreBookPosition(){
 if(viewport){viewport.addEventListener('resize',restoreBookPosition);viewport.addEventListener('scroll',()=>{if(zoomWasActive||viewport.scale<=1.02)restoreBookPosition()})}
 window.addEventListener('orientationchange',restoreBookPosition);
 window.addEventListener('pageshow',restoreBookPosition);
-if(window.St){refresh()}else status.textContent='โหลดหนังสือไม่สำเร็จ กรุณาโหลดหน้าใหม่';
+if(window.St){
+ build(false);refresh();
+}else{
+ catalogueStatus.textContent='โหลดหนังสือไม่สำเร็จ กรุณาโหลดหน้าใหม่';catalogueStatus.hidden=false;
+}
 </script></html>
