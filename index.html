@@ -250,13 +250,12 @@ function variantTypeLabel(item){
 }
 
 function catalogueRows(group){
- const seenPackaging=new Set();
+ const seenProducts=new Set();
  return items.filter(item=>{
   if(item.category!==group||item.active===false)return false;
-  const packaging=item.variantType==='packaging'||(!item.variantType&&String(item.size||'').includes('กล่อง'));
-  if(!packaging||!item.productId)return true;
-  if(seenPackaging.has(item.productId))return false;
-  seenPackaging.add(item.productId);return true;
+  if(!item.productId)return true;
+  if(seenProducts.has(item.productId))return false;
+  seenProducts.add(item.productId);return true;
  });
 }
 
@@ -401,7 +400,13 @@ function trackPaperStack(){
 }
 function queuePaperStack(){paperTrackUntil=performance.now()+900;if(!paperFrame)paperFrame=requestAnimationFrame(trackPaperStack)}
 window.addEventListener('resize',queuePaperStack);
-function controls(){queuePaperStack();const i=pageFlip.getCurrentPageIndex();document.getElementById('book').classList.toggle('closed-cover',i===0&&pageFlip.getOrientation()==='landscape');prev.disabled=i===0;next.disabled=signature===null||i>=pageFlip.getPageCount()-2;next.innerHTML='<span aria-hidden="true">›</span>';document.querySelector('.book-stage').classList.toggle('book-open',i>0)}
+function prepareNearbyMenuPhotos(index){
+ if(window.innerWidth>650)return;
+ for(const page of pageNodes.slice(Math.max(0,index-1),index+2)){
+  for(const photo of page.querySelectorAll('.menu-photo[loading="lazy"]'))photo.loading='eager';
+ }
+}
+function controls(){queuePaperStack();const i=pageFlip.getCurrentPageIndex();prepareNearbyMenuPhotos(i);document.getElementById('book').classList.toggle('closed-cover',i===0&&pageFlip.getOrientation()==='landscape');prev.disabled=i===0;next.disabled=signature===null||i>=pageFlip.getPageCount()-2;next.innerHTML='<span aria-hidden="true">›</span>';document.querySelector('.book-stage').classList.toggle('book-open',i>0)}
 const compactDesktop = window.matchMedia('(min-width:651px) and (pointer:fine) and (hover:hover) and (max-height:780px), (min-width:651px) and (max-width:1100px) and (pointer:fine) and (hover:hover)');
 const bookStage = document.querySelector('.book-stage');
 
@@ -463,7 +468,7 @@ function build(keep){
  const back=document.createElement('article');back.className='book-page';back.dataset.density='soft';element(back,'div',"The Grand's",'book-content');pages.push(back);
  pageNodes=pages;
  if(!pageFlip){
- pageFlip=new St.PageFlip(document.getElementById('book'),{width:mobile?window.innerWidth-32:470,height:mobile?window.innerHeight-90:660,size:mobile?'fixed':'stretch',minWidth:mobile?window.innerWidth-32:280,maxWidth:mobile?window.innerWidth-32:2000,minHeight:mobile?window.innerHeight-90:394,maxHeight:mobile?window.innerHeight-90:2000,showCover:true,usePortrait:true,drawShadow:true,maxShadowOpacity:.14,flippingTime:mobile?800:620,showPageCorners:true,clickEventForward:false,mobileScrollSupport:true,useMouseEvents:!mobile&&window.matchMedia('(any-pointer:fine)').matches,startPage:0});
+ pageFlip=new St.PageFlip(document.getElementById('book'),{width:mobile?window.innerWidth-32:470,height:mobile?window.innerHeight-90:660,size:mobile?'fixed':'stretch',minWidth:mobile?window.innerWidth-32:280,maxWidth:mobile?window.innerWidth-32:2000,minHeight:mobile?window.innerHeight-90:394,maxHeight:mobile?window.innerHeight-90:2000,showCover:true,usePortrait:true,drawShadow:true,maxShadowOpacity:.14,flippingTime:620,showPageCorners:true,clickEventForward:false,mobileScrollSupport:true,useMouseEvents:!mobile&&window.matchMedia('(any-pointer:fine)').matches,startPage:0});
  pageFlip.on('flip',controls);pageFlip.on('changeOrientation',()=>requestAnimationFrame(controls));pageFlip.on('changeState',e=>{turning=e.data!=='read';if(!mobile){document.getElementById('book').classList.toggle('opening-tablet',(e.data==='flipping'||e.data==='user_fold')&&pageFlip.getCurrentPageIndex()===0)}queuePaperStack();prev.disabled=turning||pageFlip.getCurrentPageIndex()===0;next.disabled=turning||pageFlip.getCurrentPageIndex()>=pageFlip.getPageCount()-2;if(!turning){clearIncomingMobilePage();controls()}});pageFlip.loadFromHTML(pages);
  }else pageFlip.updateFromHtml(pages);
  pageFlip.turnToPage(Math.min(old,pages.length-1));controls();
