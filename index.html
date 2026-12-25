@@ -473,7 +473,7 @@ function build(keep){
  const back=document.createElement('article');back.className='book-page';back.dataset.density='soft';element(back,'div',"The Grand's",'book-content');pages.push(back);
  pageNodes=pages;
  if(!pageFlip){
- pageFlip=new St.PageFlip(document.getElementById('book'),{width:mobile?window.innerWidth-32:470,height:mobile?window.innerHeight-90:660,size:mobile?'fixed':'stretch',minWidth:mobile?window.innerWidth-32:280,maxWidth:mobile?window.innerWidth-32:2000,minHeight:mobile?window.innerHeight-90:394,maxHeight:mobile?window.innerHeight-90:2000,showCover:true,usePortrait:true,drawShadow:true,maxShadowOpacity:.14,flippingTime:mobile?800:620,showPageCorners:true,clickEventForward:false,mobileScrollSupport:true,useMouseEvents:!mobile&&window.matchMedia('(any-pointer:fine)').matches,startPage:0});
+ pageFlip=new St.PageFlip(document.getElementById('book'),{width:mobile?window.innerWidth-32:470,height:mobile?window.innerHeight-90:660,size:mobile?'fixed':'stretch',minWidth:mobile?window.innerWidth-32:280,maxWidth:mobile?window.innerWidth-32:2000,minHeight:mobile?window.innerHeight-90:394,maxHeight:mobile?window.innerHeight-90:2000,showCover:true,usePortrait:true,drawShadow:true,maxShadowOpacity:.14,flippingTime:mobile?880:620,showPageCorners:true,clickEventForward:false,mobileScrollSupport:true,useMouseEvents:!mobile&&window.matchMedia('(any-pointer:fine)').matches,startPage:0});
  pageFlip.on('flip',controls);pageFlip.on('changeOrientation',()=>requestAnimationFrame(controls));pageFlip.on('changeState',e=>{turning=e.data!=='read';if(!mobile){document.getElementById('book').classList.toggle('opening-tablet',(e.data==='flipping'||e.data==='user_fold')&&pageFlip.getCurrentPageIndex()===0)}queuePaperStack();prev.disabled=turning||pageFlip.getCurrentPageIndex()===0;next.disabled=turning||pageFlip.getCurrentPageIndex()>=pageFlip.getPageCount()-2;if(!turning)controls()});pageFlip.loadFromHTML(pages);
  }else pageFlip.updateFromHtml(pages);
  pageFlip.turnToPage(Math.min(old,pages.length-1));controls();
@@ -501,6 +501,16 @@ async function refresh(){
  }catch{showCatalogueLoadError()}
 }
 
+function easePaperTurn(frames){
+ const last=frames.length-1;
+ if(last<2)return frames;
+ return frames.map((_,index)=>{
+  const progress=index/last;
+  const eased=progress*progress*(3-2*progress);
+  return frames[Math.round(last*(progress*.55+eased*.45))];
+ });
+}
+
 async function previousPage(){
  if(!pageFlip||turning||pageFlip.getCurrentPageIndex()===0)return;
  if(window.innerWidth>650){if(pageFlip.getCurrentPageIndex()<=2){closeTabletCover()}else{pageFlip.flipPrev('bottom')}return}
@@ -511,7 +521,7 @@ async function previousPage(){
  let started=false;
  renderer.startAnimation=function(frames,duration,complete){
    renderer.startAnimation=start;
-   const reversed=frames.slice().reverse();
+   const reversed=easePaperTurn(frames.slice().reverse());
    started=true;
    start.call(renderer,reversed,duration,()=>{
      complete();
@@ -532,7 +542,14 @@ async function previousPage(){
 prev.onclick=previousPage;
 next.onclick=()=>{
  if(!pageFlip||turning||signature===null)return;
- pageFlip.flipNext('bottom');
+ if(window.innerWidth>650){pageFlip.flipNext('bottom');return}
+ const renderer=pageFlip.getRender(),start=renderer.startAnimation;
+ renderer.startAnimation=function(frames,duration,complete){
+  renderer.startAnimation=start;
+  start.call(renderer,easePaperTurn(frames),duration,complete);
+ };
+ try{pageFlip.flipNext('bottom')}
+ finally{renderer.startAnimation=start}
 };
 function closeTabletCover(){
  if(!pageFlip||turning||pageFlip.getCurrentPageIndex()===0)return;
